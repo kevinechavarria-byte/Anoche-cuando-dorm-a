@@ -1,17 +1,46 @@
 document.addEventListener("DOMContentLoaded", () => {
     // =========================================
-    // 1. REFERENCIAS DEL DOM
+    // 1. REFERENCIAS DEL DOM Y RESPALDO DE NODOS
     // =========================================
     const visor = document.getElementById("visor");
     const camara = document.getElementById("camara");
     const turbulenciaAgua = document.getElementById("turbulencia-agua");
+    const turbulenciaMiel = document.getElementById("turbulencia-miel");
+    const turbulenciaLuz = document.getElementById("turbulencia-luz");
 
-    // Escenarios
+    // Controles VHS y capas de Pausa / Transición
+    const controlesVhs = document.getElementById("controles-vhs");
+    const btnRebobinar = document.getElementById("btn-rebobinar");
+    const btnPausa = document.getElementById("btn-pausa");
+    const btnAdelantar = document.getElementById("btn-adelantar");
+    const iconoPausa = document.getElementById("icono-pausa");
+    const iconoPlay = document.getElementById("icono-play");
+    const capaPausaRuido = document.getElementById("capa-pausa-ruido");
+    const capaVhsGlitch = document.getElementById("capa-vhs-glitch");
+    const vhsEtiqueta = document.getElementById("vhs-etiqueta");
+
+    function configurarSuavizadoCanvas(ctx) {
+        if (!ctx) return;
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+    }
+
+    // Escenarios (0..5)
     const escenarioHabitacion = document.getElementById("escenario-habitacion");
     const escenarioBanos = document.getElementById("escenario-banos");
     const escenarioBosque = document.getElementById("escenario-bosque");
     const escenarioColmena = document.getElementById("escenario-colmena");
     const escenarioMiel = document.getElementById("escenario-miel");
+    const escenarioLinterna = document.getElementById("escenario-linterna");
+
+    const listaEscenarios = [
+        escenarioHabitacion,
+        escenarioBanos,
+        escenarioBosque,
+        escenarioColmena,
+        escenarioMiel,
+        escenarioLinterna
+    ];
 
     // Escenario 1: Habitación
     const cuartoFondo1 = document.getElementById("cuarto-fondo-1");
@@ -20,6 +49,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const cuartoFondo4 = document.getElementById("cuarto-fondo-4");
     const canvasBrillos = document.getElementById("canvas-brillos");
     const ctxBrillos = canvasBrillos.getContext("2d");
+    configurarSuavizadoCanvas(ctxBrillos);
     const veloOscuro = document.getElementById("velo-oscuro");
 
     const cobija = document.getElementById("cobija");
@@ -39,6 +69,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const cascadas = document.querySelectorAll(".cascada");
     const canvasGotasCascada = document.getElementById("canvas-gotas-cascada");
     const ctxGotasCascada = canvasGotasCascada.getContext("2d");
+    configurarSuavizadoCanvas(ctxGotasCascada);
     const capaTextosOjos = document.getElementById("capa-textos-ojos");
     const aguaSubiendo = document.getElementById("agua-subiendo");
 
@@ -46,10 +77,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const contenedorCristal = document.getElementById("contenedor-cristal");
     const canvasEmpanado = document.getElementById("canvas-empanado");
     const ctxEmpanado = canvasEmpanado.getContext("2d");
+    configurarSuavizadoCanvas(ctxEmpanado);
     const canvasGotas = document.getElementById("canvas-gotas");
     const ctxGotas = canvasGotas.getContext("2d");
+    configurarSuavizadoCanvas(ctxGotas);
     const canvasGrietas = document.getElementById("canvas-grietas");
     const ctxGrietas = canvasGrietas.getContext("2d");
+    configurarSuavizadoCanvas(ctxGrietas);
     const capaFragmentos = document.getElementById("capa-fragmentos");
 
     // Escenarios 3, 4 y 5: Bosque, Colmena y Miel
@@ -58,16 +92,260 @@ document.addEventListener("DOMContentLoaded", () => {
     const textoPoema = document.getElementById("texto-poema");
     const canvasAbejas = document.getElementById("canvas-abejas");
     const ctxAbejas = canvasAbejas.getContext("2d");
+    configurarSuavizadoCanvas(ctxAbejas);
+
     const fondoNegroMiel = document.getElementById("fondo-negro-miel");
+    const textoMielFinal = document.getElementById("texto-miel-final");
     const contenedorCuencas = document.getElementById("contenedor-cuencas");
     const cuencasItems = document.querySelectorAll(".cuenca-item");
     const canvasMielViscosa = document.getElementById("canvas-miel-viscosa");
     const ctxMielViscosa = canvasMielViscosa.getContext("2d");
+    configurarSuavizadoCanvas(ctxMielViscosa);
+    const canvasAbejasMiel = document.getElementById("canvas-abejas-miel");
+    const ctxAbejasMiel = canvasAbejasMiel.getContext("2d");
+    configurarSuavizadoCanvas(ctxAbejasMiel);
+
+    // Abeja caminante en miel
+    let abejaMielExploradora = document.getElementById("abeja-miel-exploradora");
+    if (!abejaMielExploradora) {
+        abejaMielExploradora = document.createElement("img");
+        abejaMielExploradora.id = "abeja-miel-exploradora";
+        abejaMielExploradora.className = "abeja-miel-exploradora";
+        abejaMielExploradora.alt = "Abeja";
+        abejaMielExploradora.tabIndex = 0;
+        abejaMielExploradora.draggable = false;
+        escenarioMiel.appendChild(abejaMielExploradora);
+    }
+    abejaMielExploradora.onerror = () => {
+        if (!abejaMielExploradora.dataset.fallbackUsado) {
+            abejaMielExploradora.dataset.fallbackUsado = "1";
+            abejaMielExploradora.src = "miel/abeja.png";
+        }
+    };
+    abejaMielExploradora.src = "linterna/abeja.png";
+
+    // Escenario 6: Linterna (iris debajo -> pupila encima -> ojo linterna encima)
+    const contenedorOjoLinterna = document.getElementById("contenedor-ojo-linterna");
+    let irisLinterna = document.getElementById("iris-linterna");
+    if (!irisLinterna) {
+        irisLinterna = document.createElement("div");
+        irisLinterna.id = "iris-linterna";
+        irisLinterna.className = "iris-linterna";
+        contenedorOjoLinterna.appendChild(irisLinterna);
+    }
+    let pupilaLinterna = document.getElementById("pupila-linterna");
+    if (!pupilaLinterna) {
+        pupilaLinterna = document.createElement("div");
+        pupilaLinterna.id = "pupila-linterna";
+        pupilaLinterna.className = "pupila-linterna";
+        contenedorOjoLinterna.appendChild(pupilaLinterna);
+    }
+    const ojoLinternaParpado = document.getElementById("ojo-linterna-parpado");
+
+    // Verificación y respaldo automático para la imagen de la pupila
+    const imgPupilaCheck = new Image();
+    imgPupilaCheck.onload = () => {
+        pupilaLinterna.style.backgroundImage = "url('linterna/pupila.png')";
+    };
+    imgPupilaCheck.onerror = () => {
+        const imgPupilaAlt = new Image();
+        imgPupilaAlt.onload = () => {
+            pupilaLinterna.style.backgroundImage = "url('linterna/pupila(linterna).png')";
+        };
+        imgPupilaAlt.onerror = () => {
+            // Respaldo circular negro nítido si el archivo no existe con ninguno de los dos nombres
+            pupilaLinterna.style.backgroundImage = "radial-gradient(circle, #000000 58%, rgba(0, 0, 0, 0.85) 68%, transparent 72%)";
+        };
+        imgPupilaAlt.src = "linterna/pupila(linterna).png";
+    };
+    imgPupilaCheck.src = "linterna/pupila.png";
+
+    // Garantizar el orden exacto de capas dentro de contenedorOjoLinterna
+    contenedorOjoLinterna.appendChild(irisLinterna);
+    contenedorOjoLinterna.appendChild(pupilaLinterna);
+    contenedorOjoLinterna.appendChild(ojoLinternaParpado);
+
+    const canvasLuzLinterna = document.getElementById("canvas-luz-linterna");
+    const ctxLuzLinterna = canvasLuzLinterna.getContext("2d");
+    configurarSuavizadoCanvas(ctxLuzLinterna);
 
     // =========================================
-    // 2. ESTADOS DE CONTROL
+    // 1B. DETECCIÓN EXACTA POR SILUETA (IGNORA TRANSPARENCIA DE IMÁGENES)
     // =========================================
+    const cacheSiluetas = new Map();
+    const canvasHitTest = document.createElement("canvas");
+    const ctxHitTest = canvasHitTest.getContext("2d", { willReadFrequently: true });
+
+    function extraerUrlImagen(elemento) {
+        if (elemento.tagName === "IMG" && elemento.src) {
+            return elemento.currentSrc || elemento.src;
+        }
+        const bgInline = elemento.style.backgroundImage;
+        const bgComputado = bgInline && bgInline !== "none"
+            ? bgInline
+            : getComputedStyle(elemento).backgroundImage;
+        const coincidencia = bgComputado.match(/url\(["']?(.*?)["']?\)/);
+        return coincidencia ? coincidencia[1] : null;
+    }
+
+    function obtenerDatosSilueta(url) {
+        if (!url) return null;
+        if (cacheSiluetas.has(url)) {
+            return cacheSiluetas.get(url);
+        }
+
+        const registro = { lista: false, width: 0, height: 0, data: null };
+        cacheSiluetas.set(url, registro);
+
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+            const w = img.naturalWidth;
+            const h = img.naturalHeight;
+            if (!w || !h) return;
+            canvasHitTest.width = w;
+            canvasHitTest.height = h;
+            ctxHitTest.clearRect(0, 0, w, h);
+            ctxHitTest.drawImage(img, 0, 0, w, h);
+            try {
+                const imgData = ctxHitTest.getImageData(0, 0, w, h);
+                registro.width = w;
+                registro.height = h;
+                registro.data = imgData.data;
+                registro.lista = true;
+            } catch (err) {
+                registro.lista = false;
+            }
+        };
+        img.src = url;
+        return registro;
+    }
+
+    function puntoSobreFormaImagen(elemento, clientX, clientY, fuenteElemento = elemento, anguloDeg = 0) {
+        const url = extraerUrlImagen(fuenteElemento);
+        const silueta = obtenerDatosSilueta(url);
+
+        if (!silueta || !silueta.lista) return true;
+
+        const rect = elemento.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return false;
+
+        let nx = (clientX - rect.left) / rect.width;
+        let ny = (clientY - rect.top) / rect.height;
+
+        if (anguloDeg !== 0) {
+            const rad = (-anguloDeg * Math.PI) / 180;
+            const dx = nx - 0.5;
+            const dy = ny - 0.5;
+            nx = 0.5 + dx * Math.cos(rad) - dy * Math.sin(rad);
+            ny = 0.5 + dx * Math.sin(rad) + dy * Math.cos(rad);
+        }
+
+        if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return false;
+
+        const px = Math.min(silueta.width - 1, Math.max(0, Math.floor(nx * silueta.width)));
+        const py = Math.min(silueta.height - 1, Math.max(0, Math.floor(ny * silueta.height)));
+        const alpha = silueta.data[(py * silueta.width + px) * 4 + 3];
+
+        return alpha > 20;
+    }
+
+    function vincularHoverForma(elemento, opciones = {}) {
+        const {
+            fuente = () => elemento,
+            esInteractivo = () => true,
+            obtenerAngulo = () => 0
+        } = opciones;
+
+        elemento.addEventListener("mousemove", (e) => {
+            if (estado.pausado || !esInteractivo()) {
+                elemento.style.cursor = "default";
+                elemento.classList.remove("forma-hover");
+                return;
+            }
+            const sobreForma = puntoSobreFormaImagen(
+                elemento,
+                e.clientX,
+                e.clientY,
+                fuente(),
+                obtenerAngulo()
+            );
+            elemento.style.cursor = sobreForma ? "pointer" : "default";
+            elemento.classList.toggle("forma-hover", sobreForma);
+        });
+
+        elemento.addEventListener("mouseleave", () => {
+            elemento.style.cursor = "default";
+            elemento.classList.remove("forma-hover");
+        });
+    }
+
+    // Precarga de mapas de silueta y gráficos
+    [
+        "habitacion/sombra(gif).gif",
+        "habitacion/cobija.png",
+        "Lagrimas/ojo 1.png",
+        "Lagrimas/ojo 2.png",
+        "Lagrimas/ojo 3.png",
+        "Lagrimas/ojo 4.png",
+        "Lagrimas/ojo 5.png",
+        "bosque/Puerta(cerrada).png",
+        "colmena/corazon(gif 2).gif",
+        "miel/cuenca (1).png",
+        "miel/cuenca (2).png",
+        "miel/cuenca (3).png",
+        "miel/abeja.png",
+        "linterna/abeja.png",
+        "linterna/ojo linterna (cerrado).png",
+        "linterna/ojo linterna (semiabierto).png",
+        "linterna/ojo linterna (abierto).png",
+        "linterna/iris(linterna).png",
+        "linterna/pupila.png"
+    ].forEach((ruta) => {
+        obtenerDatosSilueta(ruta);
+        const imgPre = new Image();
+        imgPre.src = ruta;
+    });
+
+    // =========================================
+    // 2. GESTOR DE TEMPORIZADORES PAUSABLES Y ESTADOS
+    // =========================================
+    const temporizadoresActivos = new Set();
+
+    function programarPausable(callback, delay) {
+        const tarea = {
+            callback,
+            restante: delay,
+            inicio: performance.now(),
+            id: null
+        };
+
+        tarea.ejecutar = () => {
+            tarea.id = setTimeout(() => {
+                temporizadoresActivos.delete(tarea);
+                callback();
+            }, tarea.restante);
+            tarea.inicio = performance.now();
+        };
+
+        temporizadoresActivos.add(tarea);
+        if (!estado.pausado) {
+            tarea.ejecutar();
+        }
+        return tarea;
+    }
+
+    function limpiarTodosLosTemporizadores() {
+        for (const t of temporizadoresActivos) {
+            clearTimeout(t.id);
+        }
+        temporizadoresActivos.clear();
+    }
+
     const estado = {
+        pausado: false,
+        enTransicionVhs: false,
+        escenaActual: 0,
         // Habitación
         sombraListaParaClick: false,
         sombraAcostadaActiva: false,
@@ -97,8 +375,31 @@ document.addEventListener("DOMContentLoaded", () => {
         animacionCuencasIniciada: false,
         cuencasExplotadas: 0,
         mielCoberturaTotal: false,
-        canvasMielIniciado: false
+        canvasMielIniciado: false,
+        ruidoMielIniciado: false,
+        // Abeja caminante y enjambre limpiador de miel
+        abejaExploradoraActiva: false,
+        abejaExploradoraClicada: false,
+        enjambreLimpiadorActivo: false,
+        mielLimpiaPorAbejas: false,
+        // Escenario 6: Linterna
+        linternaActiva: false,
+        ojoLinternaListoParaClick: false,
+        ojoLinternaAbierto: false,
+        luzLinternaVisible: false
     };
+
+    function actualizarControlesVhs() {
+        btnRebobinar.disabled = estado.escenaActual <= 0 || estado.enTransicionVhs;
+        btnAdelantar.disabled = estado.escenaActual >= listaEscenarios.length - 1 || estado.enTransicionVhs;
+    }
+
+    function registrarEscenaAlcanzada(indice) {
+        estado.escenaActual = indice;
+        actualizarControlesVhs();
+    }
+
+    actualizarControlesVhs();
 
     // =========================================
     // 3. CÁMARA INTERACTIVA SUAVE
@@ -113,7 +414,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const zoomBase = 1.08;
 
     visor.addEventListener("mousemove", (e) => {
-        if (estado.estaBorrando || estado.mielCoberturaTotal) return;
+        if (
+            estado.pausado ||
+            estado.enTransicionVhs ||
+            estado.estaBorrando ||
+            estado.mielCoberturaTotal ||
+            estado.linternaActiva
+        ) return;
 
         const rect = visor.getBoundingClientRect();
         const normX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -124,8 +431,8 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     function animarCamara() {
-        if (!estado.estaBorrando) {
-            if (estado.mielCoberturaTotal) {
+        if (!estado.pausado && !estado.estaBorrando) {
+            if (estado.mielCoberturaTotal || estado.enTransicionVhs || estado.linternaActiva) {
                 objetivoX = 0;
                 objetivoY = 0;
             }
@@ -152,10 +459,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 estado.ondaAcuosaIniciada = false;
                 return;
             }
-            tiempoAgua += 0.025;
-            const freqX = 0.014 + Math.sin(tiempoAgua) * 0.004;
-            const freqY = 0.038 + Math.cos(tiempoAgua * 0.8) * 0.007;
-            turbulenciaAgua.setAttribute("baseFrequency", `${freqX.toFixed(4)} ${freqY.toFixed(4)}`);
+            if (!estado.pausado) {
+                tiempoAgua += 0.025;
+                const freqX = 0.014 + Math.sin(tiempoAgua) * 0.004;
+                const freqY = 0.038 + Math.cos(tiempoAgua * 0.8) * 0.007;
+                turbulenciaAgua.setAttribute("baseFrequency", `${freqX.toFixed(4)} ${freqY.toFixed(4)}`);
+            }
             requestAnimationFrame(bucleOndaAcuosa);
         }
         bucleOndaAcuosa();
@@ -228,15 +537,21 @@ document.addEventListener("DOMContentLoaded", () => {
         canvasBrillos.classList.add("activo");
         canvasBrillos.width = visor.clientWidth;
         canvasBrillos.height = visor.clientHeight;
+        configurarSuavizadoCanvas(ctxBrillos);
 
         particulasBrillo = Array.from({ length: 42 }, () => new Destello());
 
         function bucleBrillos() {
-            if (!escenarioHabitacion.classList.contains("activo")) return;
-            ctxBrillos.clearRect(0, 0, canvasBrillos.width, canvasBrillos.height);
-            for (const d of particulasBrillo) {
-                d.actualizar();
-                d.dibujar();
+            if (!escenarioHabitacion.classList.contains("activo")) {
+                estado.brillosActivos = false;
+                return;
+            }
+            if (!estado.pausado) {
+                ctxBrillos.clearRect(0, 0, canvasBrillos.width, canvasBrillos.height);
+                for (const d of particulasBrillo) {
+                    d.actualizar();
+                    d.dibujar();
+                }
             }
             requestAnimationFrame(bucleBrillos);
         }
@@ -259,7 +574,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const intervalo = 250;
 
         secuencia.forEach((ruta, idx) => {
-            setTimeout(() => {
+            programarPausable(() => {
                 nube.style.backgroundImage = `url('${ruta}')`;
                 if (idx === secuencia.length - 1 && typeof alTerminar === "function") {
                     alTerminar();
@@ -268,48 +583,63 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    setTimeout(() => {
-        sombra.classList.add("caminando");
+    function iniciarSecuenciaHabitacion() {
+        programarPausable(() => {
+            sombra.classList.add("caminando");
 
-        setTimeout(() => {
-            cajaTextoHabitacion.classList.add("mostrando");
-            requestAnimationFrame(() => cajaTextoHabitacion.classList.add("visible"));
+            programarPausable(() => {
+                cajaTextoHabitacion.classList.add("mostrando");
+                requestAnimationFrame(() => cajaTextoHabitacion.classList.add("visible"));
 
-            setTimeout(() => {
-                cajaTextoHabitacion.classList.remove("visible");
+                programarPausable(() => {
+                    cajaTextoHabitacion.classList.remove("visible");
 
-                setTimeout(() => {
-                    cajaTextoHabitacion.classList.remove("mostrando");
-                    sombra.classList.remove("caminando");
-                    sombra.classList.add("temblando");
-                    estado.sombraListaParaClick = true;
-                }, 600);
-            }, 5000);
+                    programarPausable(() => {
+                        cajaTextoHabitacion.classList.remove("mostrando");
+                        sombra.classList.remove("caminando");
+                        sombra.classList.add("temblando");
+                        estado.sombraListaParaClick = true;
+                    }, 600);
+                }, 5000);
 
-        }, 6200);
-    }, 5000);
+            }, 6200);
+        }, 3500);
+    }
+
+    iniciarSecuenciaHabitacion();
+
+    vincularHoverForma(sombra, {
+        esInteractivo: () => estado.sombraListaParaClick && !estado.sombraAcostadaActiva
+    });
 
     sombra.addEventListener("click", (e) => {
+        if (estado.pausado || !estado.sombraListaParaClick || estado.sombraAcostadaActiva) return;
+        if (!puntoSobreFormaImagen(sombra, e.clientX, e.clientY)) return;
         e.stopPropagation();
-        if (!estado.sombraListaParaClick || estado.sombraAcostadaActiva) return;
-        estado.sombraAcostadaActiva = true;
 
+        estado.sombraAcostadaActiva = true;
         sombra.style.display = "none";
+        sombra.classList.remove("forma-hover");
         sombraAcostada.classList.add("visible");
 
-        setTimeout(() => {
+        programarPausable(() => {
             cobija.classList.add("brillando");
             estado.sabanaListaParaClick = true;
         }, 400);
     });
 
-    cobija.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (!estado.sabanaListaParaClick || estado.enCuartoFondo2) return;
-        estado.enCuartoFondo2 = true;
+    vincularHoverForma(cobija, {
+        esInteractivo: () => estado.sabanaListaParaClick && !estado.enCuartoFondo2
+    });
 
+    cobija.addEventListener("click", (e) => {
+        if (estado.pausado || !estado.sabanaListaParaClick || estado.enCuartoFondo2) return;
+        if (!puntoSobreFormaImagen(cobija, e.clientX, e.clientY)) return;
+        e.stopPropagation();
+
+        estado.enCuartoFondo2 = true;
         cuartoFondo2.classList.add("visible");
-        cobija.classList.remove("brillando");
+        cobija.classList.remove("brillando", "forma-hover");
 
         requestAnimationFrame(() => {
             cobija.classList.add("desvanecer-simultaneo");
@@ -317,7 +647,7 @@ document.addEventListener("DOMContentLoaded", () => {
             cuartoFondo1.classList.add("desvanecer-simultaneo");
         });
 
-        setTimeout(() => {
+        programarPausable(() => {
             cobija.style.display = "none";
             sombraAcostada.style.display = "none";
             cuartoFondo1.classList.remove("visible");
@@ -326,7 +656,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     escenarioHabitacion.addEventListener("click", () => {
-        if (!estado.enCuartoFondo2 || estado.enCuartoFondo3) return;
+        if (estado.pausado || !estado.enCuartoFondo2 || estado.enCuartoFondo3) return;
         estado.enCuartoFondo3 = true;
         escenarioHabitacion.style.cursor = "default";
 
@@ -334,22 +664,22 @@ document.addEventListener("DOMContentLoaded", () => {
         requestAnimationFrame(() => {
             cuartoFondo2.style.opacity = "0";
         });
-        setTimeout(() => {
+        programarPausable(() => {
             cuartoFondo2.classList.remove("visible");
         }, 1600);
 
-        setTimeout(() => {
+        programarPausable(() => {
             cuartoFondo4.classList.add("visible", "iluminando");
             iniciarBrillos();
 
             requestAnimationFrame(() => {
                 cuartoFondo3.style.opacity = "0";
             });
-            setTimeout(() => {
+            programarPausable(() => {
                 cuartoFondo3.classList.remove("visible");
             }, 1600);
 
-            setTimeout(() => {
+            programarPausable(() => {
                 reproducirAnimacionNube(() => {
                     palabraBendita.classList.add("visible");
                 });
@@ -360,12 +690,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     palabraBendita.addEventListener("click", (e) => {
         e.stopPropagation();
-        if (estado.benditaClickeada) return;
+        if (estado.pausado || estado.benditaClickeada) return;
         estado.benditaClickeada = true;
 
         palabraBendita.classList.add("flotando");
 
-        setTimeout(() => {
+        programarPausable(() => {
             reproducirAnimacionNube(() => {
                 palabraIlusion.classList.add("visible");
             });
@@ -374,7 +704,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     palabraIlusion.addEventListener("click", (e) => {
         e.stopPropagation();
-        if (estado.ilusionClickeada) return;
+        if (estado.pausado || estado.ilusionClickeada) return;
         estado.ilusionClickeada = true;
 
         veloOscuro.classList.add("activo");
@@ -382,13 +712,13 @@ document.addEventListener("DOMContentLoaded", () => {
         palabraIlusion.style.display = "none";
         textoBenditaIlusion.classList.add("visible");
 
-        setTimeout(() => {
+        programarPausable(() => {
             textoBenditaIlusion.classList.remove("visible");
             veloOscuro.classList.remove("activo");
             nube.classList.remove("visible");
 
             escenarioHabitacion.classList.add("glitch-activo");
-            setTimeout(() => {
+            programarPausable(() => {
                 escenarioHabitacion.classList.remove("glitch-activo");
             }, 600);
 
@@ -454,15 +784,21 @@ document.addEventListener("DOMContentLoaded", () => {
         canvasGotasCascada.classList.add("activo");
         canvasGotasCascada.width = visor.clientWidth;
         canvasGotasCascada.height = visor.clientHeight;
+        configurarSuavizadoCanvas(ctxGotasCascada);
 
         gotasCascada = Array.from({ length: 55 }, () => new GotaCascada());
 
         function bucleGotasCascada() {
-            if (!escenarioHabitacion.classList.contains("activo")) return;
-            ctxGotasCascada.clearRect(0, 0, canvasGotasCascada.width, canvasGotasCascada.height);
-            for (const g of gotasCascada) {
-                g.actualizar();
-                g.dibujar();
+            if (!escenarioHabitacion.classList.contains("activo")) {
+                estado.gotasCascadaActivas = false;
+                return;
+            }
+            if (!estado.pausado) {
+                ctxGotasCascada.clearRect(0, 0, canvasGotasCascada.width, canvasGotasCascada.height);
+                for (const g of gotasCascada) {
+                    g.actualizar();
+                    g.dibujar();
+                }
             }
             requestAnimationFrame(bucleGotasCascada);
         }
@@ -506,21 +842,28 @@ document.addEventListener("DOMContentLoaded", () => {
 
         capaTextosOjos.appendChild(spanTexto);
 
-        setTimeout(() => {
+        programarPausable(() => {
             spanTexto.remove();
         }, 3200);
     }
 
     ojos.forEach((ojo) => {
-        ojo.addEventListener("click", (e) => {
-            e.stopPropagation();
-            if (!estado.ojosActivos || estado.clicsEnOjos >= 4) return;
+        const indiceOjo = parseInt(ojo.dataset.index, 10);
 
-            const indiceOjo = parseInt(ojo.dataset.index, 10);
+        vincularHoverForma(ojo, {
+            esInteractivo: () => estado.ojosActivos && estado.clicsEnOjos < 4 && !estado.ojosClicados.has(indiceOjo)
+        });
+
+        ojo.addEventListener("click", (e) => {
+            if (estado.pausado || !estado.ojosActivos || estado.clicsEnOjos >= 4) return;
             if (estado.ojosClicados.has(indiceOjo)) return;
+            if (!puntoSobreFormaImagen(ojo, e.clientX, e.clientY)) return;
+            e.stopPropagation();
 
             estado.ojosClicados.add(indiceOjo);
             ojo.classList.add("llorando");
+            ojo.classList.remove("forma-hover");
+            ojo.style.cursor = "default";
             estado.clicsEnOjos++;
 
             lanzarTextoDesdeOjo(ojo, frasesOjos[estado.clicsEnOjos - 1]);
@@ -543,14 +886,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 aguaSubiendo.style.transform = `translate3d(0, ${desplazamientoY}, 0)`;
             } else {
                 cascadas.forEach((c, idx) => {
-                    setTimeout(() => activarCascadaIndividual(c), idx * 90);
+                    programarPausable(() => activarCascadaIndividual(c), idx * 90);
                 });
 
-                setTimeout(() => {
+                programarPausable(() => {
                     aguaSubiendo.classList.add("llenando-pantalla");
 
-                    setTimeout(() => {
+                    programarPausable(() => {
                         escenarioBanos.classList.add("activo");
+                        registrarEscenaAlcanzada(1);
                         iniciarGotas();
                         inicializarEmpanado();
                         escenarioHabitacion.classList.remove("activo");
@@ -561,7 +905,7 @@ document.addEventListener("DOMContentLoaded", () => {
                             aguaSubiendo.classList.add("secandose-en-bano");
                         });
 
-                        setTimeout(() => {
+                        programarPausable(() => {
                             aguaSubiendo.classList.remove("visible", "preparada", "secandose-en-bano");
                         }, 2400);
 
@@ -646,14 +990,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
         canvasGotas.width = visor.clientWidth;
         canvasGotas.height = visor.clientHeight;
+        configurarSuavizadoCanvas(ctxGotas);
         gotas = Array.from({ length: cantidadGotas }, () => new Gota());
 
         function bucleGotas() {
-            if (estado.cristalRoto) return;
-            ctxGotas.clearRect(0, 0, canvasGotas.width, canvasGotas.height);
-            for (const g of gotas) {
-                g.actualizar();
-                g.dibujar();
+            if (estado.cristalRoto || !escenarioBanos.classList.contains("activo")) {
+                estado.gotasBanoIniciadas = false;
+                return;
+            }
+            if (!estado.pausado) {
+                ctxGotas.clearRect(0, 0, canvasGotas.width, canvasGotas.height);
+                for (const g of gotas) {
+                    g.actualizar();
+                    g.dibujar();
+                }
             }
             requestAnimationFrame(bucleGotas);
         }
@@ -672,6 +1022,8 @@ document.addEventListener("DOMContentLoaded", () => {
         canvasEmpanado.height = visor.clientHeight;
         canvasGrietas.width = visor.clientWidth;
         canvasGrietas.height = visor.clientHeight;
+        configurarSuavizadoCanvas(ctxEmpanado);
+        configurarSuavizadoCanvas(ctxGrietas);
 
         ctxEmpanado.globalCompositeOperation = "source-over";
         if (imgEmpanado.complete && imgEmpanado.naturalWidth > 0) {
@@ -729,7 +1081,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (!estado.temporizadorIniciado) {
             estado.temporizadorIniciado = true;
-            setTimeout(() => {
+            programarPausable(() => {
                 canvasEmpanado.classList.add("desvanecido");
                 canvasEmpanado.style.backdropFilter = "blur(0px)";
                 canvasEmpanado.style.webkitBackdropFilter = "blur(0px)";
@@ -738,7 +1090,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 escenarioBosque.classList.add("visible-debajo");
 
-                setTimeout(() => {
+                programarPausable(() => {
                     estado.listoParaRomper = true;
                     escenarioBanos.classList.add("listo-para-romper");
                 }, 3000);
@@ -748,7 +1100,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     canvasEmpanado.addEventListener("mousedown", (e) => {
-        if (!escenarioBanos.classList.contains("activo") || estado.empanadoDesaparecido) return;
+        if (estado.pausado || !escenarioBanos.classList.contains("activo") || estado.empanadoDesaparecido) return;
         estado.estaBorrando = true;
         ultimoPuntoX = null;
         ultimoPuntoY = null;
@@ -756,7 +1108,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     canvasEmpanado.addEventListener("mousemove", (e) => {
-        if (!estado.estaBorrando || estado.empanadoDesaparecido) return;
+        if (estado.pausado || !estado.estaBorrando || estado.empanadoDesaparecido) return;
         borrarEmpanadoEnPunto(e);
     });
 
@@ -813,6 +1165,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         escenarioBosque.classList.add("activo");
         escenarioBosque.classList.remove("visible-debajo");
+        registrarEscenaAlcanzada(2);
 
         const ox = (impactoX / canvasGrietas.width) * 100;
         const oy = (impactoY / canvasGrietas.height) * 100;
@@ -852,8 +1205,9 @@ document.addEventListener("DOMContentLoaded", () => {
             );
         }
 
-        setTimeout(() => {
+        programarPausable(() => {
             escenarioBanos.classList.remove("activo");
+            capaFragmentos.innerHTML = "";
         }, 1450);
     }
 
@@ -886,7 +1240,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     escenarioBanos.addEventListener("click", (e) => {
-        if (!estado.listoParaRomper || estado.cristalRoto) return;
+        if (estado.pausado || !estado.listoParaRomper || estado.cristalRoto) return;
 
         estado.clicsCristal++;
 
@@ -907,7 +1261,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // =========================================
-    // 9. ESCENARIO 3, 4 Y 5: BOSQUE -> COLMENA -> MIEL
+    // 9. ESCENARIO 3 Y 4: BOSQUE -> COLMENA
     // =========================================
     const mensajeColmena = "que una colmena tenia\ndentro de mi corazon.";
 
@@ -917,6 +1271,7 @@ document.addEventListener("DOMContentLoaded", () => {
         textoPoema.classList.add("escribiendo");
 
         function escribirCaracter() {
+            if (!escenarioColmena.classList.contains("activo")) return;
             if (indice < mensajeColmena.length) {
                 textoPoema.textContent += mensajeColmena.charAt(indice);
                 indice++;
@@ -925,9 +1280,9 @@ document.addEventListener("DOMContentLoaded", () => {
                     ? 350
                     : Math.random() * 45 + 55;
 
-                setTimeout(escribirCaracter, retraso);
+                programarPausable(escribirCaracter, retraso);
             } else {
-                setTimeout(() => {
+                programarPausable(() => {
                     textoPoema.classList.remove("escribiendo");
                     estado.corazonListoParaClick = true;
                     corazon.classList.add("interactivo");
@@ -937,8 +1292,20 @@ document.addEventListener("DOMContentLoaded", () => {
         escribirCaracter();
     }
 
+    const imgAbeja = new Image();
+    imgAbeja.src = "miel/abeja.png";
+
+    const imgAbejaLinterna = new Image();
+    imgAbejaLinterna.onerror = () => {
+        if (!imgAbejaLinterna.dataset.fallbackUsado) {
+            imgAbejaLinterna.dataset.fallbackUsado = "1";
+            imgAbejaLinterna.src = "miel/abeja.png";
+        }
+    };
+    imgAbejaLinterna.src = "linterna/abeja.png";
+
     let abejas = [];
-    const cantidadAbejas = 38;
+    const cantidadAbejas = 34;
 
     class Abeja {
         constructor() {
@@ -948,17 +1315,14 @@ document.addEventListener("DOMContentLoaded", () => {
         reiniciar(inicioAleatorio = false) {
             this.x = inicioAleatorio
                 ? Math.random() * canvasAbejas.width
-                : (Math.random() < 0.5 ? -10 : canvasAbejas.width + 10);
+                : (Math.random() < 0.5 ? -20 : canvasAbejas.width + 20);
             this.y = Math.random() * canvasAbejas.height;
             this.prevX = this.x;
             this.prevY = this.y;
-            this.radio = Math.random() * 1.8 + 1.2;
-            this.velocidadBase = Math.random() * 1.4 + 0.8;
+            this.tamano = Math.random() * 14 + 14;
+            this.velocidadBase = Math.random() * 1.45 + 0.85;
             this.angulo = Math.random() * Math.PI * 2;
             this.cambioAngulo = 0;
-
-            const colores = ["#FFD54F", "#FFC107", "#FFE082", "#FFB300"];
-            this.color = colores[Math.floor(Math.random() * colores.length)];
             this.faseAleteo = Math.random() * Math.PI * 2;
         }
 
@@ -984,26 +1348,36 @@ document.addEventListener("DOMContentLoaded", () => {
 
             this.x += vx;
             this.y += vy;
-            this.faseAleteo += 0.45;
+            this.faseAleteo += 0.55;
         }
 
         dibujar() {
             ctxAbejas.beginPath();
             ctxAbejas.moveTo(this.prevX, this.prevY);
             ctxAbejas.lineTo(this.x, this.y);
-            ctxAbejas.strokeStyle = "rgba(255, 224, 130, 0.35)";
-            ctxAbejas.lineWidth = this.radio * 0.9;
+            ctxAbejas.strokeStyle = "rgba(255, 205, 65, 0.28)";
+            ctxAbejas.lineWidth = 1.4;
             ctxAbejas.stroke();
 
-            const brillo = 0.75 + Math.sin(this.faseAleteo) * 0.25;
             ctxAbejas.save();
-            ctxAbejas.globalAlpha = brillo;
-            ctxAbejas.beginPath();
-            ctxAbejas.arc(this.x, this.y, this.radio, 0, Math.PI * 2);
-            ctxAbejas.fillStyle = this.color;
-            ctxAbejas.shadowColor = "#FFB300";
-            ctxAbejas.shadowBlur = 6;
-            ctxAbejas.fill();
+            ctxAbejas.translate(this.x, this.y);
+            ctxAbejas.rotate(this.angulo + Math.PI / 2);
+
+            const vibracionAleteo = 1 + Math.sin(this.faseAleteo) * 0.07;
+            ctxAbejas.scale(vibracionAleteo, 1 / vibracionAleteo);
+
+            if (imgAbeja.complete && imgAbeja.naturalWidth > 0) {
+                const proporcion = imgAbeja.naturalHeight / imgAbeja.naturalWidth;
+                const ancho = this.tamano;
+                const alto = ancho * proporcion;
+                ctxAbejas.drawImage(imgAbeja, -ancho / 2, -alto / 2, ancho, alto);
+            } else {
+                ctxAbejas.beginPath();
+                ctxAbejas.arc(0, 0, 2.5, 0, Math.PI * 2);
+                ctxAbejas.fillStyle = "#FFBF17";
+                ctxAbejas.fill();
+            }
+
             ctxAbejas.restore();
         }
     }
@@ -1013,15 +1387,21 @@ document.addEventListener("DOMContentLoaded", () => {
         estado.animacionAbejasActiva = true;
         canvasAbejas.width = visor.clientWidth;
         canvasAbejas.height = visor.clientHeight;
+        configurarSuavizadoCanvas(ctxAbejas);
 
         abejas = Array.from({ length: cantidadAbejas }, () => new Abeja());
 
         function bucleAbejas() {
-            if (!escenarioColmena.classList.contains("activo")) return;
-            ctxAbejas.clearRect(0, 0, canvasAbejas.width, canvasAbejas.height);
-            for (const abeja of abejas) {
-                abeja.actualizar();
-                abeja.dibujar();
+            if (!escenarioColmena.classList.contains("activo")) {
+                estado.animacionAbejasActiva = false;
+                return;
+            }
+            if (!estado.pausado) {
+                ctxAbejas.clearRect(0, 0, canvasAbejas.width, canvasAbejas.height);
+                for (const abeja of abejas) {
+                    abeja.actualizar();
+                    abeja.dibujar();
+                }
             }
             requestAnimationFrame(bucleAbejas);
         }
@@ -1029,23 +1409,32 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const entrarALaColmena = () => {
-        if (estado.transicionColmenaIniciada || !estado.cristalRoto) return;
+        if (estado.pausado || estado.transicionColmenaIniciada || !estado.cristalRoto) return;
         estado.transicionColmenaIniciada = true;
 
         puerta.classList.add("abierta");
+        puerta.classList.remove("forma-hover");
         puerta.style.cursor = "default";
         escenarioBosque.classList.add("acercando");
 
-        setTimeout(() => {
+        programarPausable(() => {
             escenarioBosque.classList.remove("activo");
             escenarioColmena.classList.add("activo");
+            registrarEscenaAlcanzada(3);
             iniciarAbejas();
 
-            setTimeout(iniciarMaquinaEscribir, 600);
+            programarPausable(iniciarMaquinaEscribir, 600);
         }, 1100);
     };
 
-    puerta.addEventListener("click", entrarALaColmena);
+    vincularHoverForma(puerta, {
+        esInteractivo: () => estado.cristalRoto && !estado.transicionColmenaIniciada
+    });
+
+    puerta.addEventListener("click", (e) => {
+        if (!puntoSobreFormaImagen(puerta, e.clientX, e.clientY)) return;
+        entrarALaColmena();
+    });
     puerta.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
@@ -1054,12 +1443,26 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // =========================================
-    // 10. EXPLOSIÓN DE CUENCAS, MIEL VISCOSA LENTA, BURBUJAS Y FLUIDO DENSO
+    // 10. EXPLOSIÓN DE CUENCAS, MIEL VISCOSA Y ABEJAS CAMINANTES
     // =========================================
-    ["miel/cuenca (1).png", "miel/cuenca (2).png", "miel/cuenca (3).png"].forEach((src) => {
-        const img = new Image();
-        img.src = src;
-    });
+    function iniciarRuidoMiel() {
+        if (estado.ruidoMielIniciado || !turbulenciaMiel) return;
+        estado.ruidoMielIniciado = true;
+
+        let semilla = 1;
+        function bucleRuidoMiel() {
+            if (!escenarioMiel.classList.contains("fondo-oscuro")) {
+                estado.ruidoMielIniciado = false;
+                return;
+            }
+            if (!estado.pausado) {
+                semilla = (semilla % 60) + 1;
+                turbulenciaMiel.setAttribute("seed", semilla.toString());
+            }
+            setTimeout(() => requestAnimationFrame(bucleRuidoMiel), 90);
+        }
+        bucleRuidoMiel();
+    }
 
     const imgMielEfecto = new Image();
     imgMielEfecto.src = "miel/miel efecto.png";
@@ -1069,138 +1472,158 @@ document.addEventListener("DOMContentLoaded", () => {
         patronMiel = ctxMielViscosa.createPattern(imgMielEfecto, "repeat");
     };
 
-    // Capas auxiliares para renderizar miel con textura + agujeros suaves de repulsión al cursor
-    const canvasMascaraMiel = document.createElement("canvas");
-    const ctxMascaraMiel = canvasMascaraMiel.getContext("2d");
+    const canvasCrudoMascara = document.createElement("canvas");
+    const ctxCrudoMascara = canvasCrudoMascara.getContext("2d");
+    configurarSuavizadoCanvas(ctxCrudoMascara);
+
+    const canvasMascaraMetaball = document.createElement("canvas");
+    const ctxMascaraMetaball = canvasMascaraMetaball.getContext("2d");
+    configurarSuavizadoCanvas(ctxMascaraMetaball);
 
     const canvasCapaTexturaMiel = document.createElement("canvas");
     const ctxCapaTexturaMiel = canvasCapaTexturaMiel.getContext("2d");
+    configurarSuavizadoCanvas(ctxCapaTexturaMiel);
 
     const manchasViscosas = [];
-    const salpicadurasMiel = [];
+    const gotasMetaball = [];
     const burbujasMiel = [];
+    const nodosBarridoAbejas = [];
 
-    // Estela de puntos donde el cursor aparta el líquido denso
-    const puntosRepulsionCursor = [];
+    const nodosReveladoCursor = [];
     let cursorMielX = -999;
     let cursorMielY = -999;
     let cursorMielActivo = false;
+
+    // Estado de la primera abeja caminante (sin arrastre de miel)
+    let abejaExpX = 0.715;
+    let abejaExpY = 0.017;
+    let abejaExpAnguloDeg = -18;
+    let abejaExpFase = 0;
 
     class ManchaMielViscosa {
         constructor(x, y, esCoberturaFinal = false) {
             this.x = x;
             this.y = y;
-            // Radio inicial compacto para no tapar cuencas vecinas de golpe
-            this.radioBase = esCoberturaFinal ? 16 : 9;
-            this.radioActual = this.radioBase;
+            this.esCoberturaFinal = esCoberturaFinal;
+
+            this.radioActual = esCoberturaFinal ? 18 : 10;
             this.radioObjetivo = esCoberturaFinal
-                ? Math.max(canvasMielViscosa.width, canvasMielViscosa.height) * 0.46
-                : canvasMielViscosa.width * (0.11 + Math.random() * 0.045);
+                ? Math.max(canvasMielViscosa.width, canvasMielViscosa.height) * 0.48
+                : canvasMielViscosa.width * (0.105 + Math.random() * 0.04);
 
-            // Expansión y escurrimiento mucho más lentos y espesos
             this.velocidadExpansion = esCoberturaFinal
-                ? 0.015
-                : (0.0032 + Math.random() * 0.0022);
+                ? 0.016
+                : (0.0034 + Math.random() * 0.002);
             this.velocidadEscurrimiento = esCoberturaFinal
-                ? 0.06
-                : (0.08 + Math.random() * 0.07);
+                ? 0.05
+                : (0.07 + Math.random() * 0.055);
 
-            // Lóbulos orgánicos para borde de fluido espeso
-            this.lobulos = Array.from({ length: 12 }, (_, i) => ({
-                angulo: (Math.PI * 2 * i) / 12,
-                factor: 0.8 + Math.random() * 0.36,
-                fase: Math.random() * Math.PI * 2,
-                velFase: 0.009 + Math.random() * 0.012,
-                caidaExtra: Math.sin((Math.PI * 2 * i) / 12) > 0 ? (0.08 + Math.random() * 0.14) : 0
-            }));
+            this.satelites = Array.from({ length: 7 }, (_, i) => {
+                const ang = (Math.PI * 2 * i) / 7;
+                return {
+                    angulo: ang,
+                    distanciaFactor: 0.48 + Math.random() * 0.26,
+                    radioFactor: 0.45 + Math.random() * 0.24,
+                    fase: Math.random() * Math.PI * 2,
+                    velFase: 0.012 + Math.random() * 0.014,
+                    estiramientoSur: Math.sin(ang) > 0 ? (0.16 + Math.random() * 0.2) : 0
+                };
+            });
         }
 
         actualizar() {
+            if (estado.mielLimpiaPorAbejas) {
+                this.radioActual *= 0.90;
+                return;
+            }
             if (this.radioActual < this.radioObjetivo) {
                 this.radioActual += (this.radioObjetivo - this.radioActual) * this.velocidadExpansion;
             }
-            // Escurrimiento gravitacional muy lento
             if (this.y < canvasMielViscosa.height * 0.96) {
                 this.y += this.velocidadEscurrimiento;
                 this.velocidadEscurrimiento *= 0.997;
             }
-            for (const l of this.lobulos) {
-                l.fase += l.velFase;
+            for (const s of this.satelites) {
+                s.fase += s.velFase;
             }
         }
 
-        dibujarEnMascara(ctx) {
-            ctx.save();
+        dibujarBlobCrudo(ctx) {
+            if (this.radioActual < 1.5) return;
+            const gradNuc = ctx.createRadialGradient(
+                this.x, this.y, this.radioActual * 0.15,
+                this.x, this.y, this.radioActual
+            );
+            gradNuc.addColorStop(0, "rgba(255, 255, 255, 1)");
+            gradNuc.addColorStop(0.76, "rgba(255, 255, 255, 0.95)");
+            gradNuc.addColorStop(1, "rgba(255, 255, 255, 0)");
+
+            ctx.fillStyle = gradNuc;
             ctx.beginPath();
-            const total = this.lobulos.length;
-            const puntos = [];
-
-            for (let i = 0; i < total; i++) {
-                const l = this.lobulos[i];
-                const ondulacion = Math.sin(l.fase) * 0.04;
-                const r = this.radioActual * (l.factor + ondulacion + l.caidaExtra);
-                puntos.push({
-                    x: this.x + Math.cos(l.angulo) * r,
-                    y: this.y + Math.sin(l.angulo) * r
-                });
-            }
-
-            const inicioX = (puntos[total - 1].x + puntos[0].x) / 2;
-            const inicioY = (puntos[total - 1].y + puntos[0].y) / 2;
-            ctx.moveTo(inicioX, inicioY);
-
-            for (let i = 0; i < total; i++) {
-                const actual = puntos[i];
-                const siguiente = puntos[(i + 1) % total];
-                const midX = (actual.x + siguiente.x) / 2;
-                const midY = (actual.y + siguiente.y) / 2;
-                ctx.quadraticCurveTo(actual.x, actual.y, midX, midY);
-            }
-
-            ctx.closePath();
-            ctx.fillStyle = "#FFFFFF";
+            ctx.arc(this.x, this.y, this.radioActual, 0, Math.PI * 2);
             ctx.fill();
-            ctx.restore();
+
+            for (const s of this.satelites) {
+                const pulso = Math.sin(s.fase) * 0.12;
+                const dist = this.radioActual * (s.distanciaFactor + pulso + s.estiramientoSur);
+                const rSat = this.radioActual * (s.radioFactor + pulso * 0.5);
+                const sx = this.x + Math.cos(s.angulo) * dist;
+                const sy = this.y + Math.sin(s.angulo) * dist;
+
+                const gradSat = ctx.createRadialGradient(sx, sy, rSat * 0.1, sx, sy, rSat);
+                gradSat.addColorStop(0, "rgba(255, 255, 255, 1)");
+                gradSat.addColorStop(0.72, "rgba(255, 255, 255, 0.9)");
+                gradSat.addColorStop(1, "rgba(255, 255, 255, 0)");
+
+                ctx.fillStyle = gradSat;
+                ctx.beginPath();
+                ctx.arc(sx, sy, rSat, 0, Math.PI * 2);
+                ctx.fill();
+            }
         }
     }
 
-    class SalpicaduraMiel {
+    class GotaMetaball {
         constructor(x, y) {
             this.x = x;
             this.y = y;
             const angulo = Math.random() * Math.PI * 2;
-            const fuerza = Math.random() * 4.5 + 2;
+            const fuerza = Math.random() * 4.2 + 1.8;
             this.vx = Math.cos(angulo) * fuerza;
-            this.vy = Math.sin(angulo) * fuerza - 1.2;
-            this.radio = Math.random() * 4.5 + 2.5;
+            this.vy = Math.sin(angulo) * fuerza - 1.0;
+            this.radio = Math.random() * 11 + 7;
             this.vida = 1;
             this.escurriendo = false;
+            this.velocidadCaida = Math.random() * 0.24 + 0.14;
         }
 
         actualizar() {
             if (!this.escurriendo) {
                 this.x += this.vx;
                 this.y += this.vy;
-                this.vx *= 0.85;
-                this.vy = this.vy * 0.85 + 0.25;
-                if (Math.hypot(this.vx, this.vy) < 0.5) {
+                this.vx *= 0.86;
+                this.vy = this.vy * 0.86 + 0.22;
+                if (Math.hypot(this.vx, this.vy) < 0.45) {
                     this.escurriendo = true;
                 }
             } else {
-                this.y += 0.16;
-                this.vida -= 0.005;
+                this.y += this.velocidadCaida;
+                this.vida -= 0.0038;
             }
         }
 
-        dibujarEnMascara(ctx) {
+        dibujarBlobCrudo(ctx) {
             if (this.vida <= 0) return;
-            ctx.save();
-            ctx.globalAlpha = Math.max(0, this.vida);
+            const r = this.radio * Math.min(1, this.vida * 1.3);
+            const grad = ctx.createRadialGradient(this.x, this.y, r * 0.15, this.x, this.y, r);
+            grad.addColorStop(0, `rgba(255, 255, 255, ${this.vida})`);
+            grad.addColorStop(0.7, `rgba(255, 255, 255, ${this.vida * 0.85})`);
+            grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+
+            ctx.fillStyle = grad;
             ctx.beginPath();
-            ctx.ellipse(this.x, this.y, this.radio * 0.8, this.radio * 1.35, 0, 0, Math.PI * 2);
-            ctx.fillStyle = "#FFFFFF";
+            ctx.arc(this.x, this.y, r, 0, Math.PI * 2);
             ctx.fill();
-            ctx.restore();
         }
     }
 
@@ -1214,10 +1637,10 @@ document.addEventListener("DOMContentLoaded", () => {
             this.y = aleatoria
                 ? Math.random() * canvasMielViscosa.height
                 : canvasMielViscosa.height + 15;
-            this.radioMax = Math.random() * 11 + 3.5;
+            this.radioMax = Math.random() * 10 + 3.5;
             this.radio = aleatoria ? Math.random() * this.radioMax : 1;
-            this.vy = -(Math.random() * 0.22 + 0.06);
-            this.vx = (Math.random() - 0.5) * 0.1;
+            this.vy = -(Math.random() * 0.2 + 0.05);
+            this.vx = (Math.random() - 0.5) * 0.09;
             this.faseBrillo = Math.random() * Math.PI * 2;
             this.creciendo = true;
         }
@@ -1228,16 +1651,16 @@ document.addEventListener("DOMContentLoaded", () => {
             this.faseBrillo += 0.04;
 
             if (this.creciendo && this.radio < this.radioMax) {
-                this.radio += 0.05;
+                this.radio += 0.045;
             }
 
             if (cursorMielActivo) {
                 const dx = this.x - cursorMielX;
                 const dy = this.y - cursorMielY;
                 const dist = Math.hypot(dx, dy);
-                const radioEmpuje = canvasMielViscosa.width * 0.13;
+                const radioEmpuje = canvasMielViscosa.width * 0.15;
                 if (dist < radioEmpuje && dist > 0.1) {
-                    const fuerza = (1 - dist / radioEmpuje) * 3.2;
+                    const fuerza = (1 - dist / radioEmpuje) * 3.4;
                     this.x += (dx / dist) * fuerza;
                     this.y += (dy / dist) * fuerza;
                 }
@@ -1281,143 +1704,147 @@ document.addEventListener("DOMContentLoaded", () => {
         const h = visor.clientHeight;
         canvasMielViscosa.width = w;
         canvasMielViscosa.height = h;
-        canvasMascaraMiel.width = w;
-        canvasMascaraMiel.height = h;
+        canvasCrudoMascara.width = w;
+        canvasCrudoMascara.height = h;
+        canvasMascaraMetaball.width = w;
+        canvasMascaraMetaball.height = h;
         canvasCapaTexturaMiel.width = w;
         canvasCapaTexturaMiel.height = h;
 
+        configurarSuavizadoCanvas(ctxMielViscosa);
+        configurarSuavizadoCanvas(ctxCrudoMascara);
+        configurarSuavizadoCanvas(ctxMascaraMetaball);
+        configurarSuavizadoCanvas(ctxCapaTexturaMiel);
+
+        burbujasMiel.length = 0;
         for (let i = 0; i < 48; i++) {
             burbujasMiel.push(new BurbujaMiel());
         }
 
-        escenarioMiel.addEventListener("mousemove", (e) => {
-            if (!escenarioMiel.classList.contains("activo")) return;
-            const rect = visor.getBoundingClientRect();
-            cursorMielX = ((e.clientX - rect.left) / rect.width) * canvasMielViscosa.width;
-            cursorMielY = ((e.clientY - rect.top) / rect.height) * canvasMielViscosa.height;
-            cursorMielActivo = true;
-
-            if (estado.mielCoberturaTotal) {
-                puntosRepulsionCursor.push({
-                    x: cursorMielX,
-                    y: cursorMielY,
-                    radio: canvasMielViscosa.width * 0.095,
-                    vida: 1.0
-                });
-                if (puntosRepulsionCursor.length > 26) {
-                    puntosRepulsionCursor.shift();
-                }
-            }
-        });
-
-        escenarioMiel.addEventListener("mouseleave", () => {
-            cursorMielActivo = false;
-        });
-
         function bucleMielViscosa() {
-            if (!escenarioMiel.classList.contains("activo")) return;
-
-            const cw = canvasMielViscosa.width;
-            const ch = canvasMielViscosa.height;
-
-            // 1. Dibujar máscara de expansión viscosa de las cuencas explotadas
-            ctxMascaraMiel.globalCompositeOperation = "source-over";
-            ctxMascaraMiel.clearRect(0, 0, cw, ch);
-
-            for (const m of manchasViscosas) {
-                m.actualizar();
-                m.dibujarEnMascara(ctxMascaraMiel);
+            if (!escenarioMiel.classList.contains("activo")) {
+                estado.canvasMielIniciado = false;
+                return;
             }
 
-            for (let i = salpicadurasMiel.length - 1; i >= 0; i--) {
-                const s = salpicadurasMiel[i];
-                s.actualizar();
-                s.dibujarEnMascara(ctxMascaraMiel);
-                if (s.vida <= 0) salpicadurasMiel.splice(i, 1);
-            }
+            if (!estado.pausado) {
+                const cw = canvasMielViscosa.width;
+                const ch = canvasMielViscosa.height;
 
-            // 2. Cuando la miel cubre toda la pantalla, el cursor actúa como repulsor de fluido denso
-            if (estado.mielCoberturaTotal) {
-                ctxMascaraMiel.globalCompositeOperation = "destination-out";
+                ctxCrudoMascara.globalCompositeOperation = "source-over";
+                ctxCrudoMascara.clearRect(0, 0, cw, ch);
 
-                for (let i = puntosRepulsionCursor.length - 1; i >= 0; i--) {
-                    const p = puntosRepulsionCursor[i];
-                    p.vida -= 0.008; // Recuperación lenta por alta viscosidad
-                    if (p.vida <= 0) {
-                        puntosRepulsionCursor.splice(i, 1);
-                        continue;
+                for (const m of manchasViscosas) {
+                    m.actualizar();
+                    m.dibujarBlobCrudo(ctxCrudoMascara);
+                }
+
+                for (let i = gotasMetaball.length - 1; i >= 0; i--) {
+                    const g = gotasMetaball[i];
+                    g.actualizar();
+                    g.dibujarBlobCrudo(ctxCrudoMascara);
+                    if (g.vida <= 0) gotasMetaball.splice(i, 1);
+                }
+
+                // Barrido de miel por el cursor y por el enjambre limpiador (NO por la primera abeja)
+                if (estado.mielCoberturaTotal) {
+                    ctxCrudoMascara.globalCompositeOperation = "destination-out";
+
+                    for (let i = nodosReveladoCursor.length - 1; i >= 0; i--) {
+                        const p = nodosReveladoCursor[i];
+                        p.x += p.vx;
+                        p.y += p.vy;
+                        p.vida -= 0.0072;
+
+                        if (p.vida <= 0) {
+                            nodosReveladoCursor.splice(i, 1);
+                            continue;
+                        }
+
+                        const rActual = p.radio * (0.28 + p.vida * 0.72);
+                        const grad = ctxCrudoMascara.createRadialGradient(p.x, p.y, rActual * 0.15, p.x, p.y, rActual);
+                        grad.addColorStop(0, `rgba(0, 0, 0, ${Math.min(1, p.vida * 1.35)})`);
+                        grad.addColorStop(0.74, `rgba(0, 0, 0, ${p.vida * 0.9})`);
+                        grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+
+                        ctxCrudoMascara.fillStyle = grad;
+                        ctxCrudoMascara.beginPath();
+                        ctxCrudoMascara.arc(p.x, p.y, rActual, 0, Math.PI * 2);
+                        ctxCrudoMascara.fill();
                     }
 
-                    const rActual = p.radio * (0.35 + p.vida * 0.65);
-                    const grad = ctxMascaraMiel.createRadialGradient(p.x, p.y, rActual * 0.25, p.x, p.y, rActual);
-                    grad.addColorStop(0, `rgba(0, 0, 0, ${Math.min(1, p.vida * 1.25)})`);
-                    grad.addColorStop(0.65, `rgba(0, 0, 0, ${p.vida * 0.75})`);
-                    grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+                    // Nodos de limpieza creados únicamente por el grupo de abejas tras hacer clic
+                    for (let i = nodosBarridoAbejas.length - 1; i >= 0; i--) {
+                        const nb = nodosBarridoAbejas[i];
+                        const gradAb = ctxCrudoMascara.createRadialGradient(nb.x, nb.y, nb.radio * 0.25, nb.x, nb.y, nb.radio);
+                        gradAb.addColorStop(0, `rgba(0, 0, 0, ${nb.vida})`);
+                        gradAb.addColorStop(0.78, `rgba(0, 0, 0, ${nb.vida * 0.92})`);
+                        gradAb.addColorStop(1, "rgba(0, 0, 0, 0)");
 
-                    ctxMascaraMiel.fillStyle = grad;
-                    ctxMascaraMiel.beginPath();
-                    ctxMascaraMiel.arc(p.x, p.y, rActual, 0, Math.PI * 2);
-                    ctxMascaraMiel.fill();
+                        ctxCrudoMascara.fillStyle = gradAb;
+                        ctxCrudoMascara.beginPath();
+                        ctxCrudoMascara.arc(nb.x, nb.y, nb.radio, 0, Math.PI * 2);
+                        ctxCrudoMascara.fill();
+                    }
+
+                    if (cursorMielActivo && !estado.enjambreLimpiadorActivo) {
+                        const rCursor = cw * 0.088;
+                        const gradCursor = ctxCrudoMascara.createRadialGradient(
+                            cursorMielX, cursorMielY, rCursor * 0.2,
+                            cursorMielX, cursorMielY, rCursor
+                        );
+                        gradCursor.addColorStop(0, "rgba(0, 0, 0, 1)");
+                        gradCursor.addColorStop(0.75, "rgba(0, 0, 0, 0.92)");
+                        gradCursor.addColorStop(1, "rgba(0, 0, 0, 0)");
+
+                        ctxCrudoMascara.fillStyle = gradCursor;
+                        ctxCrudoMascara.beginPath();
+                        ctxCrudoMascara.arc(cursorMielX, cursorMielY, rCursor, 0, Math.PI * 2);
+                        ctxCrudoMascara.fill();
+                    }
                 }
 
-                if (cursorMielActivo) {
-                    const rCursor = cw * 0.105;
-                    const gradCursor = ctxMascaraMiel.createRadialGradient(
-                        cursorMielX, cursorMielY, rCursor * 0.3,
-                        cursorMielX, cursorMielY, rCursor
+                ctxMascaraMetaball.clearRect(0, 0, cw, ch);
+                ctxMascaraMetaball.save();
+                ctxMascaraMetaball.filter = "url(#filtro-metaball-miel)";
+                ctxMascaraMetaball.drawImage(canvasCrudoMascara, 0, 0);
+                ctxMascaraMetaball.restore();
+
+                ctxCapaTexturaMiel.globalCompositeOperation = "source-over";
+                ctxCapaTexturaMiel.clearRect(0, 0, cw, ch);
+
+                const desplTexX = cursorMielActivo && estado.mielCoberturaTotal ? (cursorMielX - cw / 2) * -0.025 : 0;
+                const desplTexY = cursorMielActivo && estado.mielCoberturaTotal ? (cursorMielY - ch / 2) * -0.025 : 0;
+
+                if (imgMielEfecto.complete && imgMielEfecto.naturalWidth > 0) {
+                    ctxCapaTexturaMiel.drawImage(
+                        imgMielEfecto,
+                        -20 + desplTexX,
+                        -20 + desplTexY,
+                        cw + 40,
+                        ch + 40
                     );
-                    gradCursor.addColorStop(0, "rgba(0, 0, 0, 1)");
-                    gradCursor.addColorStop(0.7, "rgba(0, 0, 0, 0.85)");
-                    gradCursor.addColorStop(1, "rgba(0, 0, 0, 0)");
-
-                    ctxMascaraMiel.fillStyle = gradCursor;
-                    ctxMascaraMiel.beginPath();
-                    ctxMascaraMiel.arc(cursorMielX, cursorMielY, rCursor, 0, Math.PI * 2);
-                    ctxMascaraMiel.fill();
+                } else if (patronMiel) {
+                    ctxCapaTexturaMiel.fillStyle = patronMiel;
+                    ctxCapaTexturaMiel.fillRect(0, 0, cw, ch);
+                } else {
+                    ctxCapaTexturaMiel.fillStyle = "#D8890A";
+                    ctxCapaTexturaMiel.fillRect(0, 0, cw, ch);
                 }
-            }
 
-            // 3. Rellenar con la textura de miel efecto.png + burbujas internas
-            ctxCapaTexturaMiel.globalCompositeOperation = "source-over";
-            ctxCapaTexturaMiel.clearRect(0, 0, cw, ch);
-
-            const desplTexX = cursorMielActivo && estado.mielCoberturaTotal ? (cursorMielX - cw / 2) * -0.025 : 0;
-            const desplTexY = cursorMielActivo && estado.mielCoberturaTotal ? (cursorMielY - ch / 2) * -0.025 : 0;
-
-            if (imgMielEfecto.complete && imgMielEfecto.naturalWidth > 0) {
-                ctxCapaTexturaMiel.drawImage(
-                    imgMielEfecto,
-                    -20 + desplTexX,
-                    -20 + desplTexY,
-                    cw + 40,
-                    ch + 40
-                );
-            } else if (patronMiel) {
-                ctxCapaTexturaMiel.fillStyle = patronMiel;
-                ctxCapaTexturaMiel.fillRect(0, 0, cw, ch);
-            } else {
-                ctxCapaTexturaMiel.fillStyle = "#D8890A";
-                ctxCapaTexturaMiel.fillRect(0, 0, cw, ch);
-            }
-
-            if (manchasViscosas.length > 0) {
-                for (const b of burbujasMiel) {
-                    b.actualizar();
-                    b.dibujar(ctxCapaTexturaMiel);
+                if (manchasViscosas.length > 0 && !estado.mielLimpiaPorAbejas) {
+                    for (const b of burbujasMiel) {
+                        b.actualizar();
+                        b.dibujar(ctxCapaTexturaMiel);
+                    }
                 }
+
+                ctxCapaTexturaMiel.globalCompositeOperation = "destination-in";
+                ctxCapaTexturaMiel.drawImage(canvasMascaraMetaball, 0, 0);
+
+                ctxMielViscosa.clearRect(0, 0, cw, ch);
+                ctxMielViscosa.drawImage(canvasCapaTexturaMiel, 0, 0);
             }
-
-            // 4. Recortar la textura de miel usando la máscara viscosa
-            ctxCapaTexturaMiel.globalCompositeOperation = "destination-in";
-            ctxCapaTexturaMiel.drawImage(canvasMascaraMiel, 0, 0);
-
-            // 5. Volcar al canvas visible con borde brillante de espesor líquido
-            ctxMielViscosa.clearRect(0, 0, cw, ch);
-            ctxMielViscosa.save();
-            ctxMielViscosa.shadowColor = "rgba(255, 200, 55, 0.55)";
-            ctxMielViscosa.shadowBlur = 10;
-            ctxMielViscosa.drawImage(canvasCapaTexturaMiel, 0, 0);
-            ctxMielViscosa.restore();
 
             requestAnimationFrame(bucleMielViscosa);
         }
@@ -1425,29 +1852,275 @@ document.addEventListener("DOMContentLoaded", () => {
         bucleMielViscosa();
     }
 
+    // Primera abeja caminante (sin efecto de arrastre de miel)
+    function iniciarAbejaExploradoraMiel() {
+        if (estado.abejaExploradoraActiva || !escenarioMiel.classList.contains("activo")) return;
+        estado.abejaExploradoraActiva = true;
+        estado.abejaExploradoraClicada = false;
+
+        abejaExpX = 0.86;
+        abejaExpY = 0.017;
+        abejaExpAnguloDeg = -18;
+        abejaExpFase = 0;
+
+        abejaMielExploradora.style.left = `${(abejaExpX * 100).toFixed(2)}%`;
+        abejaMielExploradora.style.top = `${(abejaExpY * 100).toFixed(2)}%`;
+        abejaMielExploradora.classList.add("visible");
+
+        function bucleAbejaExploradora() {
+            if (!estado.abejaExploradoraActiva || estado.abejaExploradoraClicada || !escenarioMiel.classList.contains("activo")) {
+                return;
+            }
+            if (!estado.pausado) {
+                abejaExpFase += 0.0085;
+                const destinoX = 0.715 + Math.sin(abejaExpFase * 0.65) * 0.018;
+                const destinoY = 0.017 + Math.cos(abejaExpFase * 0.52) * 0.014;
+
+                const prevX = abejaExpX;
+                const prevY = abejaExpY;
+
+                abejaExpX += (destinoX - abejaExpX) * 0.014;
+                abejaExpY += (destinoY - abejaExpY) * 0.014;
+
+                const dx = abejaExpX - prevX;
+                const dy = abejaExpY - prevY;
+                if (Math.hypot(dx, dy) > 0.00008) {
+                    const angObj = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+                    const diff = diferenciaAngularCorta(abejaExpAnguloDeg, angObj);
+                    abejaExpAnguloDeg = (abejaExpAnguloDeg + diff * 0.04 + 360) % 360;
+                }
+
+                const balanceoPaso = Math.sin(abejaExpFase * 4.5) * 1.4;
+                abejaMielExploradora.style.left = `${(abejaExpX * 100).toFixed(2)}%`;
+                abejaMielExploradora.style.top = `${(abejaExpY * 100).toFixed(2)}%`;
+                abejaMielExploradora.style.transform = `rotate(${(abejaExpAnguloDeg + balanceoPaso).toFixed(2)}deg)`;
+            }
+            requestAnimationFrame(bucleAbejaExploradora);
+        }
+
+        requestAnimationFrame(bucleAbejaExploradora);
+    }
+
+    // Resto de las abejas viniendo de TODAS las direcciones (arriba, abajo, izquierda, derecha, esquinas)
+    class AbejaCaminanteLimpiadora {
+        constructor(indice, total) {
+            const cw = canvasAbejasMiel.width;
+            const ch = canvasAbejasMiel.height;
+            this.ancho = cw * 0.264;
+            this.alto = ch * 0.376;
+
+            const cols = 4;
+            const filas = 4;
+            const col = indice % cols;
+            const fila = Math.floor(indice / cols) % filas;
+
+            // Punto intermedio dentro de la pantalla para garantizar barrido total
+            this.objetivoX = ((col + 0.5) / cols) * cw + (Math.random() - 0.5) * 35;
+            this.objetivoY = ((fila + 0.5) / filas) * ch + (Math.random() - 0.5) * 35;
+
+            // Origen distribuido en los 360 grados (todas las direcciones alrededor del visor)
+            const anguloEntrada = (Math.PI * 2 * indice) / total + (Math.random() - 0.5) * 0.35;
+            const radioExterior = Math.hypot(cw, ch) * 0.72 + (indice % 3) * 45;
+            const centroX = cw * 0.5;
+            const centroY = ch * 0.5;
+
+            this.x = centroX + Math.cos(anguloEntrada) * radioExterior;
+            this.y = centroY + Math.sin(anguloEntrada) * radioExterior;
+
+            // Salida hacia el lado opuesto atravesando el lienzo
+            const anguloSalida = anguloEntrada + Math.PI + (Math.random() - 0.5) * 0.45;
+            this.salidaX = centroX + Math.cos(anguloSalida) * (radioExterior + 90);
+            this.salidaY = centroY + Math.sin(anguloSalida) * (radioExterior + 90);
+
+            this.faseSalida = false;
+            this.velocidadPaso = 3.5 + Math.random() * 1.2;
+            this.angulo = Math.atan2(this.objetivoY - this.y, this.objetivoX - this.x);
+            this.fasePaso = Math.random() * Math.PI * 2;
+            this.ultimoBarrido = 0;
+        }
+
+        actualizar(ahora) {
+            const tx = this.faseSalida ? this.salidaX : this.objetivoX;
+            const ty = this.faseSalida ? this.salidaY : this.objetivoY;
+
+            const dx = tx - this.x;
+            const dy = ty - this.y;
+            const dist = Math.hypot(dx, dy);
+
+            if (!this.faseSalida && dist < 28) {
+                this.faseSalida = true;
+            }
+
+            const angDeseado = Math.atan2(dy, dx);
+            const diffAng = Math.atan2(Math.sin(angDeseado - this.angulo), Math.cos(angDeseado - this.angulo));
+            this.angulo += diffAng * 0.09;
+
+            this.x += Math.cos(this.angulo) * this.velocidadPaso;
+            this.y += Math.sin(this.angulo) * this.velocidadPaso;
+            this.fasePaso += 0.14;
+
+            if (ahora - this.ultimoBarrido > 36) {
+                this.ultimoBarrido = ahora;
+                nodosBarridoAbejas.push({
+                    x: this.x,
+                    y: this.y,
+                    radio: canvasMielViscosa.width * 0.185,
+                    vida: 1.0,
+                    permanente: true
+                });
+            }
+        }
+
+        dibujar() {
+            ctxAbejasMiel.save();
+            ctxAbejasMiel.translate(this.x, this.y);
+            const balanceo = Math.sin(this.fasePaso) * 0.032;
+            ctxAbejasMiel.rotate(this.angulo + Math.PI / 2 + balanceo);
+
+            const spriteAbeja = (imgAbejaLinterna.complete && imgAbejaLinterna.naturalWidth > 0)
+                ? imgAbejaLinterna
+                : imgAbeja;
+
+            if (spriteAbeja.complete && spriteAbeja.naturalWidth > 0) {
+                const ratioImg = spriteAbeja.naturalWidth / spriteAbeja.naturalHeight;
+                let drawW = this.ancho;
+                let drawH = drawW / ratioImg;
+                if (drawH > this.alto) {
+                    drawH = this.alto;
+                    drawW = drawH * ratioImg;
+                }
+                ctxAbejasMiel.drawImage(spriteAbeja, -drawW / 2, -drawH / 2, drawW, drawH);
+            }
+            ctxAbejasMiel.restore();
+        }
+    }
+
+    function activarEnjambreLimpiadorMiel() {
+        if (estado.abejaExploradoraClicada || estado.enjambreLimpiadorActivo) return;
+        estado.abejaExploradoraClicada = true;
+        estado.enjambreLimpiadorActivo = true;
+
+        abejaMielExploradora.classList.remove("visible", "forma-hover");
+        abejaMielExploradora.style.cursor = "default";
+
+        textoMielFinal.classList.add("oculto");
+
+        canvasAbejasMiel.width = visor.clientWidth;
+        canvasAbejasMiel.height = visor.clientHeight;
+        configurarSuavizadoCanvas(ctxAbejasMiel);
+
+        const grupoAbejas = Array.from({ length: 16 }, (_, i) => new AbejaCaminanteLimpiadora(i, 16));
+
+        function bucleGrupoAbejas(ahora) {
+            if (!estado.enjambreLimpiadorActivo || !escenarioMiel.classList.contains("activo")) {
+                return;
+            }
+            if (!estado.pausado) {
+                ctxAbejasMiel.clearRect(0, 0, canvasAbejasMiel.width, canvasAbejasMiel.height);
+                for (const ab of grupoAbejas) {
+                    ab.actualizar(ahora);
+                    ab.dibujar();
+                }
+            }
+            requestAnimationFrame(bucleGrupoAbejas);
+        }
+        requestAnimationFrame(bucleGrupoAbejas);
+
+        programarPausable(() => {
+            estado.mielLimpiaPorAbejas = true;
+            manchasViscosas.length = 0;
+            gotasMetaball.length = 0;
+        }, 2100);
+
+        programarPausable(() => {
+            estado.enjambreLimpiadorActivo = false;
+            ctxAbejasMiel.clearRect(0, 0, canvasAbejasMiel.width, canvasAbejasMiel.height);
+        }, 3600);
+
+        programarPausable(() => {
+            iniciarEscenarioLinterna();
+        }, 5100);
+    }
+
+    vincularHoverForma(abejaMielExploradora, {
+        esInteractivo: () => estado.abejaExploradoraActiva && !estado.abejaExploradoraClicada,
+        obtenerAngulo: () => abejaExpAnguloDeg
+    });
+
+    abejaMielExploradora.addEventListener("click", (e) => {
+        if (estado.pausado || !estado.abejaExploradoraActiva || estado.abejaExploradoraClicada) return;
+        if (!puntoSobreFormaImagen(abejaMielExploradora, e.clientX, e.clientY, abejaMielExploradora, abejaExpAnguloDeg)) return;
+        e.stopPropagation();
+        activarEnjambreLimpiadorMiel();
+    });
+
+    abejaMielExploradora.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            activarEnjambreLimpiadorMiel();
+        }
+    });
+
+    escenarioMiel.addEventListener("mousemove", (e) => {
+        if (estado.pausado || !escenarioMiel.classList.contains("activo")) return;
+        const rect = visor.getBoundingClientRect();
+        cursorMielX = ((e.clientX - rect.left) / rect.width) * canvasMielViscosa.width;
+        cursorMielY = ((e.clientY - rect.top) / rect.height) * canvasMielViscosa.height;
+        cursorMielActivo = true;
+
+        if (estado.mielCoberturaTotal && !estado.enjambreLimpiadorActivo && !estado.mielLimpiaPorAbejas) {
+            const baseR = canvasMielViscosa.width * (0.068 + Math.random() * 0.032);
+            nodosReveladoCursor.push({
+                x: cursorMielX,
+                y: cursorMielY,
+                vx: (Math.random() - 0.5) * 0.35,
+                vy: 0.12 + Math.random() * 0.18,
+                radio: baseR,
+                vida: 1.0
+            });
+
+            const angSat = Math.random() * Math.PI * 2;
+            const distSat = baseR * (0.75 + Math.random() * 0.45);
+            nodosReveladoCursor.push({
+                x: cursorMielX + Math.cos(angSat) * distSat,
+                y: cursorMielY + Math.sin(angSat) * distSat,
+                vx: Math.cos(angSat) * 0.25,
+                vy: Math.sin(angSat) * 0.25 + 0.12,
+                radio: baseR * (0.58 + Math.random() * 0.25),
+                vida: 0.92
+            });
+
+            if (nodosReveladoCursor.length > 44) {
+                nodosReveladoCursor.splice(0, nodosReveladoCursor.length - 44);
+            }
+        }
+    });
+
+    escenarioMiel.addEventListener("mouseleave", () => {
+        cursorMielActivo = false;
+    });
+
     function explotarCuenca(controlador) {
-        if (controlador.explotada) return;
+        if (estado.pausado || controlador.explotada) return;
         controlador.explotada = true;
         controlador.mirandoAlFrente = false;
-        controlador.item.classList.remove("mirando-frente");
+        controlador.item.classList.remove("mirando-frente", "forma-hover");
         controlador.item.classList.add("explotada");
+        controlador.item.style.cursor = "default";
 
         iniciarCanvasMielViscosa();
 
         const cx = ((controlador.item.offsetLeft + controlador.item.offsetWidth / 2) / visor.clientWidth) * canvasMielViscosa.width;
         const cy = ((controlador.item.offsetTop + controlador.item.offsetHeight / 2) / visor.clientHeight) * canvasMielViscosa.height;
 
-        // Mancha viscosa lenta
         manchasViscosas.push(new ManchaMielViscosa(cx, cy, false));
 
-        // Salpicaduras viscosas compactas
-        for (let i = 0; i < 10; i++) {
-            salpicadurasMiel.push(new SalpicaduraMiel(cx, cy));
+        for (let i = 0; i < 9; i++) {
+            gotasMetaball.push(new GotaMetaball(cx, cy));
         }
 
         estado.cuencasExplotadas++;
 
-        // Cuando todas las cuencas han sido explotadas:
         if (estado.cuencasExplotadas >= cuencasItems.length && !estado.mielCoberturaTotal) {
             const cw = canvasMielViscosa.width;
             const ch = canvasMielViscosa.height;
@@ -1460,13 +2133,18 @@ document.addEventListener("DOMContentLoaded", () => {
                 manchasViscosas.push(new ManchaMielViscosa(cw * px, ch * py, true));
             });
 
-            // Da tiempo a que las manchas lentas terminen de cerrar toda la pantalla antes de oscurecer
-            setTimeout(() => {
+            programarPausable(() => {
                 estado.mielCoberturaTotal = true;
                 escenarioMiel.classList.add("fondo-oscuro");
                 contenedorCuencas.classList.add("oculto");
                 fondoNegroMiel.classList.add("visible");
-            }, 2600);
+                iniciarRuidoMiel();
+
+                // La abeja aparece 7 segundos después de cubrirse la miel
+                programarPausable(() => {
+                    iniciarAbejaExploradoraMiel();
+                }, 7000);
+            }, 2200);
         }
     }
 
@@ -1490,70 +2168,65 @@ document.addEventListener("DOMContentLoaded", () => {
         if (estado.animacionCuencasIniciada) return;
         estado.animacionCuencasIniciada = true;
 
-        cuencasItems.forEach((item) => {
-            const sprite = item.querySelector(".cuenca-sprite");
-            const hitbox = item.querySelector(".cuenca-hitbox");
-            const anguloInicial = Math.random() * 360;
+        if (controladoresCuencas.length === 0) {
+            cuencasItems.forEach((item) => {
+                const sprite = item.querySelector(".cuenca-sprite");
+                const anguloInicial = Math.random() * 360;
 
-            const controlador = {
-                item,
-                sprite,
-                hitbox,
-                anguloActual: anguloInicial,
-                anguloObjetivo: anguloInicial,
-                tiempoProximaSacada: performance.now() + Math.random() * 1800,
-                mirandoAlFrente: false,
-                enTransicionMirada: false,
-                explotada: false,
-                faseMicroTemblor: Math.random() * Math.PI * 2
-            };
+                const controlador = {
+                    item,
+                    sprite,
+                    anguloActual: anguloInicial,
+                    anguloObjetivo: anguloInicial,
+                    tiempoProximaSacada: performance.now() + Math.random() * 1800,
+                    mirandoAlFrente: false,
+                    enTransicionMirada: false,
+                    explotada: false,
+                    faseMicroTemblor: Math.random() * Math.PI * 2
+                };
+
+                vincularHoverForma(item, {
+                    fuente: () => sprite,
+                    esInteractivo: () => !controlador.explotada && !estado.mielCoberturaTotal,
+                    obtenerAngulo: () => controlador.anguloActual
+                });
+
+                item.addEventListener("click", (e) => {
+                    if (controlador.explotada) return;
+                    if (!puntoSobreFormaImagen(item, e.clientX, e.clientY, sprite, controlador.anguloActual)) return;
+                    e.stopPropagation();
+                    explotarCuenca(controlador);
+                });
+
+                controladoresCuencas.push(controlador);
+            });
+        }
+
+        controladoresCuencas.forEach((controlador) => {
+            controlador.explotada = false;
+            controlador.mirandoAlFrente = false;
+            controlador.enTransicionMirada = false;
+            controlador.item.classList.remove("explotada", "mirando-frente", "forma-hover");
+            controlador.sprite.style.backgroundImage = "url('miel/cuenca (1).png')";
+            elegirNuevoAnguloMirada(controlador);
 
             const programarMiradaAlFrente = () => {
-                if (controlador.explotada) return;
+                if (controlador.explotada || !escenarioMiel.classList.contains("activo")) return;
                 const espera = Math.random() * 9000 + 2500;
-                setTimeout(() => {
-                    if (controlador.explotada) return;
-                    if (!escenarioMiel.classList.contains("activo")) {
-                        programarMiradaAlFrente();
-                        return;
-                    }
+                programarPausable(() => {
+                    if (controlador.explotada || !escenarioMiel.classList.contains("activo")) return;
                     mirarAlFrente(controlador, programarMiradaAlFrente);
                 }, espera);
             };
-
-            // Clic en la cuenca -> explota en sustancia viscosa de miel
-            hitbox.addEventListener("click", (e) => {
-                e.stopPropagation();
-                explotarCuenca(controlador);
-            });
-
-            controladoresCuencas.push(controlador);
-            elegirNuevoAnguloMirada(controlador);
             programarMiradaAlFrente();
         });
 
-        escenarioMiel.addEventListener("mousemove", (e) => {
-            if (!escenarioMiel.classList.contains("activo") || estado.mielCoberturaTotal) return;
-            const rectVisor = visor.getBoundingClientRect();
-            const mouseX = e.clientX - rectVisor.left;
-            const mouseY = e.clientY - rectVisor.top;
-
-            for (const c of controladoresCuencas) {
-                if (c.explotada || c.mirandoAlFrente || c.enTransicionMirada) continue;
-                const cx = c.item.offsetLeft + c.item.offsetWidth / 2;
-                const cy = c.item.offsetTop + c.item.offsetHeight / 2;
-                const dist = Math.hypot(mouseX - cx, mouseY - cy);
-
-                if (dist < rectVisor.width * 0.22 && Math.random() < 0.08) {
-                    const rad = Math.atan2(mouseY - cy, mouseX - cx);
-                    c.anguloObjetivo = ((rad * 180) / Math.PI + 90 + 360) % 360;
-                    c.tiempoProximaSacada = performance.now() + 1400;
-                }
-            }
-        });
-
         function bucleOcularCuencas(ahora) {
-            if (escenarioMiel.classList.contains("activo") && !estado.mielCoberturaTotal) {
+            if (!escenarioMiel.classList.contains("activo")) {
+                estado.animacionCuencasIniciada = false;
+                return;
+            }
+            if (!estado.pausado && !estado.mielCoberturaTotal) {
                 for (const c of controladoresCuencas) {
                     if (c.explotada) continue;
 
@@ -1581,25 +2254,45 @@ document.addEventListener("DOMContentLoaded", () => {
         requestAnimationFrame(bucleOcularCuencas);
     }
 
+    escenarioMiel.addEventListener("mousemove", (e) => {
+        if (estado.pausado || !escenarioMiel.classList.contains("activo") || estado.mielCoberturaTotal) return;
+        const rectVisor = visor.getBoundingClientRect();
+        const mouseX = e.clientX - rectVisor.left;
+        const mouseY = e.clientY - rectVisor.top;
+
+        for (const c of controladoresCuencas) {
+            if (c.explotada || c.mirandoAlFrente || c.enTransicionMirada) continue;
+            const cx = c.item.offsetLeft + c.item.offsetWidth / 2;
+            const cy = c.item.offsetTop + c.item.offsetHeight / 2;
+            const dist = Math.hypot(mouseX - cx, mouseY - cy);
+
+            if (dist < rectVisor.width * 0.22 && Math.random() < 0.08) {
+                const rad = Math.atan2(mouseY - cy, mouseX - cx);
+                c.anguloObjetivo = ((rad * 180) / Math.PI + 90 + 360) % 360;
+                c.tiempoProximaSacada = performance.now() + 1400;
+            }
+        }
+    });
+
     function mirarAlFrente(controlador, alFinalizar) {
         if (controlador.explotada || controlador.enTransicionMirada || controlador.mirandoAlFrente) return;
         controlador.enTransicionMirada = true;
 
         controlador.sprite.style.backgroundImage = "url('miel/cuenca (2).png')";
 
-        setTimeout(() => {
+        programarPausable(() => {
             if (controlador.explotada) return;
             controlador.sprite.style.backgroundImage = "url('miel/cuenca (3).png')";
             controlador.mirandoAlFrente = true;
             controlador.item.classList.add("mirando-frente");
 
-            setTimeout(() => {
+            programarPausable(() => {
                 if (controlador.explotada) return;
                 controlador.mirandoAlFrente = false;
                 controlador.item.classList.remove("mirando-frente");
                 controlador.sprite.style.backgroundImage = "url('miel/cuenca (2).png')";
 
-                setTimeout(() => {
+                programarPausable(() => {
                     if (controlador.explotada) return;
                     controlador.sprite.style.backgroundImage = "url('miel/cuenca (1).png')";
                     controlador.enTransicionMirada = false;
@@ -1615,23 +2308,32 @@ document.addEventListener("DOMContentLoaded", () => {
         }, 140);
     }
 
-    // Clic en corazon(gif 2) -> acercamiento abriéndose -> momento de miel
     const entrarAMiel = () => {
-        if (estado.transicionMielIniciada || !estado.corazonListoParaClick) return;
+        if (estado.pausado || estado.transicionMielIniciada || !estado.corazonListoParaClick) return;
         estado.transicionMielIniciada = true;
 
-        corazon.classList.remove("interactivo");
+        corazon.classList.remove("interactivo", "forma-hover");
+        corazon.style.cursor = "default";
         escenarioMiel.classList.add("activo");
+        registrarEscenaAlcanzada(4);
         iniciarAnimacionCuencas();
         iniciarCanvasMielViscosa();
         escenarioColmena.classList.add("abriendo-corazon");
 
-        setTimeout(() => {
+        programarPausable(() => {
             escenarioColmena.classList.remove("activo", "abriendo-corazon");
         }, 2100);
     };
 
-    corazon.addEventListener("click", entrarAMiel);
+    vincularHoverForma(corazon, {
+        esInteractivo: () => estado.corazonListoParaClick && !estado.transicionMielIniciada,
+        obtenerAngulo: () => 2.5
+    });
+
+    corazon.addEventListener("click", (e) => {
+        if (!puntoSobreFormaImagen(corazon, e.clientX, e.clientY, corazon, 2.5)) return;
+        entrarAMiel();
+    });
     corazon.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
@@ -1640,7 +2342,484 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // =========================================
-    // 12. AJUSTE RESPONSIVO DE LIENZOS (RESIZE)
+    // 11B. ESCENARIO 6: LINTERNA (IRIS MÁS GRANDE + PUPILA VISIBLE ENCIMA DE IRIS + LUZ AÑADIR)
+    // =========================================
+    const textoLinternaFinal = "Anoche cuando dormía\nsoñé, ¡bendita ilusión!,\nque un ardiente sol lucía\ndentro de mi corazón.";
+
+    let cursorLinternaNormX = 0.5;
+    let cursorLinternaNormY = 0.78;
+    let irisDespX = 0;
+    let irisDespY = 0;
+    let pupilaDespX = 0;
+    let pupilaDespY = 0;
+    let pupilaEscalaActual = 1;
+    let luzApuntandoNormX = 0.5;
+    let luzApuntandoNormY = 0.78;
+
+    const canvasMascaraLuz = document.createElement("canvas");
+    const ctxMascaraLuz = canvasMascaraLuz.getContext("2d");
+    configurarSuavizadoCanvas(ctxMascaraLuz);
+
+    const canvasTextoLinterna = document.createElement("canvas");
+    const ctxTextoLinterna = canvasTextoLinterna.getContext("2d");
+    configurarSuavizadoCanvas(ctxTextoLinterna);
+
+    visor.addEventListener("mousemove", (e) => {
+        if (!estado.linternaActiva) return;
+        const rect = visor.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        cursorLinternaNormX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        cursorLinternaNormY = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+    });
+
+    vincularHoverForma(contenedorOjoLinterna, {
+        fuente: () => ojoLinternaParpado,
+        esInteractivo: () => estado.linternaActiva && estado.ojoLinternaListoParaClick && !estado.ojoLinternaAbierto
+    });
+
+    contenedorOjoLinterna.addEventListener("click", (e) => {
+        if (estado.pausado || !estado.linternaActiva || !estado.ojoLinternaListoParaClick || estado.ojoLinternaAbierto) return;
+        if (!puntoSobreFormaImagen(contenedorOjoLinterna, e.clientX, e.clientY, ojoLinternaParpado)) return;
+        e.stopPropagation();
+
+        estado.ojoLinternaAbierto = true;
+        contenedorOjoLinterna.classList.add("abierto");
+        contenedorOjoLinterna.classList.remove("forma-hover");
+        contenedorOjoLinterna.style.cursor = "default";
+
+        // Paso 1: ojo linterna (semiabierto) + iris(linterna) + pupila encima del iris
+        ojoLinternaParpado.style.backgroundImage = "url('linterna/ojo linterna (semiabierto).png')";
+        irisLinterna.classList.add("visible");
+        pupilaLinterna.classList.add("visible");
+
+        // Paso 2: ojo linterna (abierto) y encendido del haz de luz con efecto añadir por encima
+        programarPausable(() => {
+            if (!estado.linternaActiva) return;
+            ojoLinternaParpado.style.backgroundImage = "url('linterna/ojo linterna (abierto).png')";
+            estado.luzLinternaVisible = true;
+            canvasLuzLinterna.classList.add("visible");
+        }, 320);
+    });
+
+    function dibujarTextoLinternaEnCanvas(ctx, cw, ch) {
+        ctx.clearRect(0, 0, cw, ch);
+        const lineas = textoLinternaFinal.split("\n");
+        const fontSize = cw * 0.0255;
+        ctx.font = `${fontSize}px 'SpecialElite', 'Courier New', monospace`;
+        ctx.fillStyle = "#000000";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        const centroX = cw * 0.495;
+        const centroY = ch * 0.795;
+        const interlineado = fontSize * 1.48;
+        const inicioY = centroY - ((lineas.length - 1) * interlineado) / 2;
+
+        lineas.forEach((linea, idx) => {
+            ctx.fillText(linea, centroX, inicioY + idx * interlineado);
+        });
+    }
+
+    function iniciarBucleLinterna() {
+        const w = visor.clientWidth;
+        const h = visor.clientHeight;
+        canvasLuzLinterna.width = w;
+        canvasLuzLinterna.height = h;
+        canvasMascaraLuz.width = w;
+        canvasMascaraLuz.height = h;
+        canvasTextoLinterna.width = w;
+        canvasTextoLinterna.height = h;
+
+        configurarSuavizadoCanvas(ctxLuzLinterna);
+        configurarSuavizadoCanvas(ctxMascaraLuz);
+        configurarSuavizadoCanvas(ctxTextoLinterna);
+
+        function bucleLinterna() {
+            if (!estado.linternaActiva || !escenarioLinterna.classList.contains("activo")) {
+                return;
+            }
+
+            if (!estado.pausado) {
+                const cw = canvasLuzLinterna.width;
+                const ch = canvasLuzLinterna.height;
+
+                const origenPupilaNormX = 0.494;
+                const origenPupilaNormY = 0.304;
+
+                const deltaX = cursorLinternaNormX - origenPupilaNormX;
+                const deltaY = cursorLinternaNormY - origenPupilaNormY;
+
+                // Desplazamiento ocular suave de iris y pupila siguiendo el cursor
+                const maxIrisX = cw * 0.036;
+                const maxIrisY = ch * 0.028;
+                const maxPupilaX = cw * 0.052;
+                const maxPupilaY = ch * 0.040;
+
+                const objIrisX = Math.max(-maxIrisX, Math.min(maxIrisX, deltaX * cw * 0.14));
+                const objIrisY = Math.max(-maxIrisY, Math.min(maxIrisY, deltaY * ch * 0.14));
+                const objPupilaX = Math.max(-maxPupilaX, Math.min(maxPupilaX, deltaX * cw * 0.21));
+                const objPupilaY = Math.max(-maxPupilaY, Math.min(maxPupilaY, deltaY * ch * 0.21));
+
+                irisDespX += (objIrisX - irisDespX) * 0.12;
+                irisDespY += (objIrisY - irisDespY) * 0.12;
+                pupilaDespX += (objPupilaX - pupilaDespX) * 0.14;
+                pupilaDespY += (objPupilaY - pupilaDespY) * 0.14;
+
+                // La pupila aumenta de tamaño si el cursor se acerca y se hace más pequeña si se aleja
+                const distanciaNorm = Math.hypot(deltaX, deltaY);
+                const cercania = Math.max(0, Math.min(1, 1 - distanciaNorm / 0.62));
+                const escalaPupilaObjetivo = 0.85 + cercania * 0.65;
+                pupilaEscalaActual += (escalaPupilaObjetivo - pupilaEscalaActual) * 0.12;
+
+                irisLinterna.style.transform = `translate3d(${irisDespX.toFixed(2)}px, ${irisDespY.toFixed(2)}px, 0)`;
+                pupilaLinterna.style.transform = `translate3d(${pupilaDespX.toFixed(2)}px, ${pupilaDespY.toFixed(2)}px, 0) scale(${pupilaEscalaActual.toFixed(3)})`;
+
+                // El haz triangular nace exactamente del centro de la pupila y sigue sus movimientos
+                luzApuntandoNormX += (cursorLinternaNormX - luzApuntandoNormX) * 0.14;
+                luzApuntandoNormY += (cursorLinternaNormY - luzApuntandoNormY) * 0.14;
+
+                const apexX = origenPupilaNormX * cw + pupilaDespX;
+                const apexY = origenPupilaNormY * ch + pupilaDespY;
+
+                const targetX = luzApuntandoNormX * cw;
+                const targetY = luzApuntandoNormY * ch;
+
+                let dirX = targetX - apexX;
+                let dirY = targetY - apexY;
+                const dist = Math.hypot(dirX, dirY);
+
+                if (dist < 1) {
+                    dirX = 0;
+                    dirY = 1;
+                } else {
+                    dirX /= dist;
+                    dirY /= dist;
+                }
+
+                const largoHaz = Math.hypot(cw, ch) * 1.35;
+                const semiAngulo = 0.245;
+                const angCentral = Math.atan2(dirY, dirX);
+
+                const jitterGlitch = Math.random() < 0.24 ? (Math.random() - 0.5) * 0.014 : 0;
+                const p1X = apexX + Math.cos(angCentral - semiAngulo + jitterGlitch) * largoHaz;
+                const p1Y = apexY + Math.sin(angCentral - semiAngulo + jitterGlitch) * largoHaz;
+                const p2X = apexX + Math.cos(angCentral + semiAngulo - jitterGlitch) * largoHaz;
+                const p2Y = apexY + Math.sin(angCentral + semiAngulo - jitterGlitch) * largoHaz;
+
+                ctxLuzLinterna.clearRect(0, 0, cw, ch);
+
+                if (estado.luzLinternaVisible) {
+                    // 1. Máscara del haz triangular blanco ligeramente difuminado y glitchado
+                    ctxMascaraLuz.clearRect(0, 0, cw, ch);
+                    ctxMascaraLuz.save();
+                    ctxMascaraLuz.filter = `blur(${Math.max(4, cw * 0.0065).toFixed(1)}px)`;
+
+                    const gradHaz = ctxMascaraLuz.createLinearGradient(
+                        apexX,
+                        apexY,
+                        apexX + dirX * (ch * 0.92),
+                        apexY + dirY * (ch * 0.92)
+                    );
+                    gradHaz.addColorStop(0, "rgba(255, 255, 255, 0.98)");
+                    gradHaz.addColorStop(0.75, "rgba(255, 255, 255, 0.94)");
+                    gradHaz.addColorStop(1, "rgba(255, 255, 255, 0.68)");
+
+                    ctxMascaraLuz.fillStyle = gradHaz;
+                    ctxMascaraLuz.beginPath();
+                    ctxMascaraLuz.moveTo(apexX, apexY);
+                    ctxMascaraLuz.lineTo(p1X, p1Y);
+                    ctxMascaraLuz.lineTo(p2X, p2Y);
+                    ctxMascaraLuz.closePath();
+                    ctxMascaraLuz.fill();
+
+                    if (Math.random() < 0.38) {
+                        const franjaY = apexY + Math.random() * (ch - apexY);
+                        const franjaH = Math.random() * 6 + 2;
+                        const desplazamientoGlitch = (Math.random() - 0.5) * 14;
+                        ctxMascaraLuz.drawImage(
+                            canvasMascaraLuz,
+                            0, franjaY, cw, franjaH,
+                            desplazamientoGlitch, franjaY, cw, franjaH
+                        );
+                    }
+                    ctxMascaraLuz.restore();
+
+                    // 2. Efecto Añadir ("lighter") para la luz blanca por encima
+                    ctxLuzLinterna.save();
+                    ctxLuzLinterna.globalCompositeOperation = "lighter";
+                    ctxLuzLinterna.drawImage(canvasMascaraLuz, 0, 0);
+
+                    if (Math.random() < 0.24 && turbulenciaLuz) {
+                        turbulenciaLuz.setAttribute("seed", (Math.floor(Math.random() * 50) + 1).toString());
+                        ctxLuzLinterna.save();
+                        ctxLuzLinterna.globalAlpha = 0.24;
+                        ctxLuzLinterna.filter = "url(#filtro-glitch-luz)";
+                        ctxLuzLinterna.drawImage(canvasMascaraLuz, (Math.random() - 0.5) * 6, 0);
+                        ctxLuzLinterna.restore();
+                    }
+
+                    // 3. Revelar el texto negro ÚNICAMENTE donde ilumina el triángulo
+                    ctxLuzLinterna.globalCompositeOperation = "source-over";
+                    dibujarTextoLinternaEnCanvas(ctxTextoLinterna, cw, ch);
+                    ctxTextoLinterna.globalCompositeOperation = "destination-in";
+                    ctxTextoLinterna.drawImage(canvasMascaraLuz, 0, 0);
+                    ctxTextoLinterna.globalCompositeOperation = "source-over";
+
+                    ctxLuzLinterna.drawImage(canvasTextoLinterna, 0, 0);
+                    ctxLuzLinterna.restore();
+                }
+            }
+
+            requestAnimationFrame(bucleLinterna);
+        }
+
+        requestAnimationFrame(bucleLinterna);
+    }
+
+    function iniciarEscenarioLinterna() {
+        escenarioMiel.classList.remove("activo");
+        escenarioLinterna.classList.add("activo");
+        registrarEscenaAlcanzada(5);
+
+        estado.linternaActiva = true;
+        estado.ojoLinternaListoParaClick = false;
+        estado.ojoLinternaAbierto = false;
+        estado.luzLinternaVisible = false;
+
+        ojoLinternaParpado.style.backgroundImage = "url('linterna/ojo linterna (cerrado).png')";
+        irisLinterna.classList.remove("visible");
+        pupilaLinterna.classList.remove("visible");
+        canvasLuzLinterna.classList.remove("visible");
+        contenedorOjoLinterna.classList.remove("visible", "abierto", "forma-hover");
+
+        iniciarBucleLinterna();
+
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                contenedorOjoLinterna.classList.add("visible");
+            });
+        });
+
+        programarPausable(() => {
+            if (!estado.linternaActiva) return;
+            estado.ojoLinternaListoParaClick = true;
+        }, 1200);
+    }
+
+    // =========================================
+    // 12. PREPARACIÓN LIMPIA DE ESCENAS Y NAVEGACIÓN VHS (REW / PAUSA / FF)
+    // =========================================
+    function prepararEscenaParaNavegacion(indice) {
+        limpiarTodosLosTemporizadores();
+
+        aguaSubiendo.classList.remove("visible", "preparada", "llenando-pantalla", "secandose-en-bano");
+        aguaSubiendo.style.transform = "translate3d(0, 104%, 0)";
+        capaTextosOjos.innerHTML = "";
+        estado.linternaActiva = false;
+        estado.ojoLinternaListoParaClick = false;
+        estado.ojoLinternaAbierto = false;
+        estado.luzLinternaVisible = false;
+
+        if (indice === 0) {
+            estado.sombraListaParaClick = false;
+            estado.sombraAcostadaActiva = false;
+            estado.sabanaListaParaClick = false;
+            estado.enCuartoFondo2 = false;
+            estado.enCuartoFondo3 = false;
+            estado.benditaClickeada = false;
+            estado.ilusionClickeada = false;
+            estado.ojosActivos = false;
+            estado.clicsEnOjos = 0;
+            estado.ojosClicados.clear();
+
+            cuartoFondo1.classList.add("visible");
+            cuartoFondo1.classList.remove("desvanecer-simultaneo");
+            cuartoFondo1.style.opacity = "1";
+
+            [cuartoFondo2, cuartoFondo3, cuartoFondo4].forEach((f) => {
+                f.classList.remove("visible", "iluminando", "desvanecer-simultaneo");
+                f.style.opacity = "";
+            });
+
+            canvasBrillos.classList.remove("activo");
+            veloOscuro.classList.remove("activo");
+            escenarioHabitacion.style.cursor = "default";
+
+            cobija.style.display = "block";
+            cobija.classList.remove("brillando", "desvanecer-simultaneo", "forma-hover");
+
+            sombra.style.display = "";
+            sombra.classList.remove("caminando", "temblando", "forma-hover");
+
+            sombraAcostada.style.display = "";
+            sombraAcostada.classList.remove("visible", "desvanecer-simultaneo");
+
+            cajaTextoHabitacion.classList.remove("mostrando", "visible");
+            nube.classList.remove("visible");
+
+            palabraBendita.style.display = "";
+            palabraBendita.classList.remove("visible", "flotando");
+            palabraIlusion.style.display = "";
+            palabraIlusion.classList.remove("visible");
+            textoBenditaIlusion.classList.remove("visible");
+
+            capaOjos.classList.remove("activo");
+            ojos.forEach((o) => o.classList.remove("llorando", "forma-hover"));
+            capaCascadas.classList.remove("activo");
+            cascadas.forEach((c) => c.classList.remove("preparada", "activa"));
+            canvasGotasCascada.classList.remove("activo");
+
+            iniciarSecuenciaHabitacion();
+        } else if (indice === 1) {
+            estado.estaBorrando = false;
+            estado.temporizadorIniciado = false;
+            estado.empanadoDesaparecido = false;
+            estado.listoParaRomper = false;
+            estado.clicsCristal = 0;
+            estado.cristalRoto = false;
+            trazosLimpieza = 0;
+
+            contenedorCristal.style.opacity = "1";
+            capaFragmentos.innerHTML = "";
+            escenarioBanos.classList.remove("listo-para-romper");
+            escenarioBosque.classList.remove("visible-debajo");
+
+            canvasEmpanado.classList.remove("desvanecido");
+            canvasEmpanado.style.backdropFilter = "blur(11px)";
+            canvasEmpanado.style.webkitBackdropFilter = "blur(11px)";
+            ctxGrietas.clearRect(0, 0, canvasGrietas.width, canvasGrietas.height);
+
+            iniciarGotas();
+            inicializarEmpanado();
+        } else if (indice === 2) {
+            estado.cristalRoto = true;
+            estado.transicionColmenaIniciada = false;
+            escenarioBosque.classList.remove("visible-debajo", "acercando");
+            puerta.classList.remove("abierta", "forma-hover");
+            puerta.style.cursor = "default";
+        } else if (indice === 3) {
+            estado.corazonListoParaClick = false;
+            estado.transicionMielIniciada = false;
+            escenarioColmena.classList.remove("abriendo-corazon");
+            corazon.classList.remove("interactivo", "forma-hover");
+            textoPoema.textContent = "";
+            textoPoema.classList.remove("escribiendo");
+
+            iniciarAbejas();
+            programarPausable(iniciarMaquinaEscribir, 450);
+        } else if (indice === 4) {
+            estado.cuencasExplotadas = 0;
+            estado.mielCoberturaTotal = false;
+            estado.abejaExploradoraActiva = false;
+            estado.abejaExploradoraClicada = false;
+            estado.enjambreLimpiadorActivo = false;
+            estado.mielLimpiaPorAbejas = false;
+
+            manchasViscosas.length = 0;
+            gotasMetaball.length = 0;
+            nodosReveladoCursor.length = 0;
+            nodosBarridoAbejas.length = 0;
+
+            abejaMielExploradora.classList.remove("visible", "forma-hover");
+            ctxAbejasMiel.clearRect(0, 0, canvasAbejasMiel.width, canvasAbejasMiel.height);
+            textoMielFinal.classList.remove("oculto");
+
+            escenarioMiel.classList.remove("fondo-oscuro");
+            fondoNegroMiel.classList.remove("visible");
+            contenedorCuencas.classList.remove("oculto");
+
+            iniciarAnimacionCuencas();
+            iniciarCanvasMielViscosa();
+        } else if (indice === 5) {
+            iniciarEscenarioLinterna();
+        }
+    }
+
+    function navegarVhs(direccion) {
+        if (estado.enTransicionVhs) return;
+        const destino = estado.escenaActual + direccion;
+        if (destino < 0 || destino >= listaEscenarios.length) return;
+
+        if (estado.pausado) {
+            alternarPausa(false);
+        }
+
+        estado.enTransicionVhs = true;
+        actualizarControlesVhs();
+
+        const esAdelantar = direccion > 0;
+        const escenaOrigenEl = listaEscenarios[estado.escenaActual];
+        const escenaDestinoEl = listaEscenarios[destino];
+
+        vhsEtiqueta.textContent = esAdelantar ? "FF >>" : "<< REW";
+        capaVhsGlitch.classList.add("activo");
+
+        prepararEscenaParaNavegacion(destino);
+
+        const claseSale = esAdelantar ? "sale-adelantar" : "sale-rebobinar";
+        const claseEntra = esAdelantar ? "entra-adelantar" : "entra-rebobinar";
+
+        escenaOrigenEl.classList.add(claseSale);
+        escenaDestinoEl.classList.add("activo", claseEntra);
+
+        setTimeout(() => {
+            escenaOrigenEl.classList.remove("activo", claseSale);
+            escenaDestinoEl.classList.remove(claseEntra);
+            capaVhsGlitch.classList.remove("activo");
+
+            estado.escenaActual = destino;
+            estado.enTransicionVhs = false;
+            actualizarControlesVhs();
+        }, 680);
+    }
+
+    function alternarPausa(forzarEstado = null) {
+        if (estado.enTransicionVhs) return;
+        const nuevoEstado = forzarEstado !== null ? forzarEstado : !estado.pausado;
+        if (nuevoEstado === estado.pausado) return;
+
+        estado.pausado = nuevoEstado;
+
+        if (estado.pausado) {
+            const ahora = performance.now();
+            for (const t of temporizadoresActivos) {
+                clearTimeout(t.id);
+                t.restante = Math.max(0, t.restante - (ahora - t.inicio));
+            }
+            capaPausaRuido.classList.add("activo");
+            controlesVhs.classList.add("pausado-activo");
+            iconoPausa.style.display = "none";
+            iconoPlay.style.display = "block";
+            btnPausa.setAttribute("aria-label", "Reanudar");
+        } else {
+            for (const t of temporizadoresActivos) {
+                t.ejecutar();
+            }
+            capaPausaRuido.classList.remove("activo");
+            controlesVhs.classList.remove("pausado-activo");
+            iconoPausa.style.display = "block";
+            iconoPlay.style.display = "none";
+            btnPausa.setAttribute("aria-label", "Pausar");
+        }
+    }
+
+    btnRebobinar.addEventListener("click", (e) => {
+        e.stopPropagation();
+        navegarVhs(-1);
+    });
+
+    btnAdelantar.addEventListener("click", (e) => {
+        e.stopPropagation();
+        navegarVhs(1);
+    });
+
+    btnPausa.addEventListener("click", (e) => {
+        e.stopPropagation();
+        alternarPausa();
+    });
+
+    // =========================================
+    // 13. AJUSTE RESPONSIVO DE LIENZOS (RESIZE)
     // =========================================
     window.addEventListener("resize", () => {
         const w = visor.clientWidth;
@@ -1650,26 +2829,52 @@ document.addEventListener("DOMContentLoaded", () => {
         if (estado.brillosActivos) {
             canvasBrillos.width = w;
             canvasBrillos.height = h;
+            configurarSuavizadoCanvas(ctxBrillos);
         }
         if (estado.gotasCascadaActivas) {
             canvasGotasCascada.width = w;
             canvasGotasCascada.height = h;
+            configurarSuavizadoCanvas(ctxGotasCascada);
         }
         if (estado.gotasBanoIniciadas && !estado.cristalRoto) {
             canvasGotas.width = w;
             canvasGotas.height = h;
+            configurarSuavizadoCanvas(ctxGotas);
         }
         if (estado.animacionAbejasActiva) {
             canvasAbejas.width = w;
             canvasAbejas.height = h;
+            configurarSuavizadoCanvas(ctxAbejas);
         }
         if (estado.canvasMielIniciado) {
             canvasMielViscosa.width = w;
             canvasMielViscosa.height = h;
-            canvasMascaraMiel.width = w;
-            canvasMascaraMiel.height = h;
+            canvasCrudoMascara.width = w;
+            canvasCrudoMascara.height = h;
+            canvasMascaraMetaball.width = w;
+            canvasMascaraMetaball.height = h;
             canvasCapaTexturaMiel.width = w;
             canvasCapaTexturaMiel.height = h;
+            configurarSuavizadoCanvas(ctxMielViscosa);
+            configurarSuavizadoCanvas(ctxCrudoMascara);
+            configurarSuavizadoCanvas(ctxMascaraMetaball);
+            configurarSuavizadoCanvas(ctxCapaTexturaMiel);
+        }
+        if (estado.enjambreLimpiadorActivo) {
+            canvasAbejasMiel.width = w;
+            canvasAbejasMiel.height = h;
+            configurarSuavizadoCanvas(ctxAbejasMiel);
+        }
+        if (estado.linternaActiva) {
+            canvasLuzLinterna.width = w;
+            canvasLuzLinterna.height = h;
+            canvasMascaraLuz.width = w;
+            canvasMascaraLuz.height = h;
+            canvasTextoLinterna.width = w;
+            canvasTextoLinterna.height = h;
+            configurarSuavizadoCanvas(ctxLuzLinterna);
+            configurarSuavizadoCanvas(ctxMascaraLuz);
+            configurarSuavizadoCanvas(ctxTextoLinterna);
         }
     });
 });
