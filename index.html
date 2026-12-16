@@ -3,240 +3,200 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Experiencia Interactiva</title>
+    <title>Poema Interactivo</title>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-
-    <!-- Filtro SVG invisible para ondulación líquida de cascadas y agua -->
-    <svg width="0" height="0" style="position: absolute; pointer-events: none;" aria-hidden="true">
+    <!-- Filtros SVG para efectos acuosos, ruido en la miel y luz -->
+    <svg style="position: absolute; width: 0; height: 0; pointer-events: none;" aria-hidden="true">
         <defs>
             <filter id="filtro-acuoso" x="-10%" y="-10%" width="120%" height="120%">
-                <feTurbulence id="turbulencia-agua" type="fractalNoise" baseFrequency="0.014 0.038" numOctaves="3" seed="2" result="ruido" />
-                <feDisplacementMap in="SourceGraphic" in2="ruido" scale="14" xChannelSelector="R" yChannelSelector="G" />
+                <feTurbulence id="turbulencia-agua" type="fractalNoise" baseFrequency="0.014 0.038" numOctaves="2" seed="3" result="ruido" />
+                <feDisplacementMap in="SourceGraphic" in2="ruido" scale="11" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+
+            <filter id="filtro-metaball-miel" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="11" result="desenfoque" />
+                <feColorMatrix in="desenfoque" mode="matrix" values="
+                    1 0 0 0 0
+                    0 1 0 0 0
+                    0 0 1 0 0
+                    0 0 0 24 -9" result="masaViscosa" />
+            </filter>
+
+            <filter id="filtro-ruido-miel" x="-10%" y="-10%" width="120%" height="120%">
+                <feTurbulence id="turbulencia-miel" type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="1" result="granoTexto" />
+                <feDisplacementMap in="SourceGraphic" in2="granoTexto" scale="2.2" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+
+            <filter id="filtro-glitch-luz" x="-10%" y="-10%" width="120%" height="120%">
+                <feTurbulence id="turbulencia-luz" type="fractalNoise" baseFrequency="0.04 0.45" numOctaves="1" seed="5" result="ruidoLuz" />
+                <feDisplacementMap in="SourceGraphic" in2="ruidoLuz" scale="8" xChannelSelector="R" yChannelSelector="G" />
             </filter>
         </defs>
     </svg>
 
-    <div id="visor" class="visor">
-        <div id="camara" class="camara">
+    <main class="visor" id="visor">
+        <!-- Controles VHS superiores (Rebobinar, Pausa/Play, Adelantar) -->
+        <nav class="controles-vhs" id="controles-vhs" aria-label="Controles de escena">
+            <button type="button" class="btn-vhs" id="btn-rebobinar" aria-label="Escena anterior" title="Escena anterior">
+                <svg viewBox="0 0 24 24"><path d="M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z"/></svg>
+            </button>
+            <button type="button" class="btn-vhs" id="btn-pausa" aria-label="Pausar" title="Pausar / Reanudar">
+                <svg id="icono-pausa" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                <svg id="icono-play" viewBox="0 0 24 24" style="display: none;"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+            <button type="button" class="btn-vhs" id="btn-adelantar" aria-label="Siguiente escena" title="Siguiente escena">
+                <svg viewBox="0 0 24 24"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/></svg>
+            </button>
+        </nav>
 
-            <!-- =========================================
-                 ESCENARIO 1: HABITACIÓN (ÚNICO ACTIVO AL INICIO)
-                 ========================================= -->
-            <section id="escenario-habitacion" class="escenario habitacion activo">
-                <div id="cuarto-fondo-1" class="capa-fondo-cuarto fondo-1 visible"></div>
-                <div id="cuarto-fondo-2" class="capa-fondo-cuarto fondo-2"></div>
-                <div id="cuarto-fondo-3" class="capa-fondo-cuarto fondo-3"></div>
-                <div id="cuarto-fondo-4" class="capa-fondo-cuarto fondo-4"></div>
+        <!-- Capa de Pausa con estática VHS -->
+        <div class="capa-pausa-ruido" id="capa-pausa-ruido">
+            <div class="pausa-estatica"></div>
+            <div class="pausa-scanlines"></div>
+            <div class="pausa-indicador">PAUSA</div>
+        </div>
 
-                <canvas id="canvas-brillos" class="canvas-brillos"></canvas>
-                <div id="velo-oscuro" class="velo-oscuro"></div>
+        <!-- Capa de Glitch VHS al adelantar o rebobinar -->
+        <div class="capa-vhs-glitch" id="capa-vhs-glitch">
+            <div class="vhs-ruido-bandas"></div>
+            <div class="vhs-tracking-linea"></div>
+            <div class="vhs-etiqueta" id="vhs-etiqueta">FF &gt;&gt;</div>
+        </div>
 
-                <div id="cobija" class="cobija"></div>
-                <div id="sombra" class="sombra"></div>
-                <div id="sombra-acostada" class="sombra-acostada"></div>
+        <!-- Cámara interactiva -->
+        <div class="camara" id="camara">
+            <!-- ESCENARIO 1: HABITACIÓN -->
+            <section class="escenario habitacion activo" id="escenario-habitacion">
+                <div class="capa-fondo-cuarto fondo-1 visible" id="cuarto-fondo-1"></div>
+                <div class="capa-fondo-cuarto fondo-2" id="cuarto-fondo-2"></div>
+                <div class="capa-fondo-cuarto fondo-3" id="cuarto-fondo-3"></div>
+                <div class="capa-fondo-cuarto fondo-4" id="cuarto-fondo-4"></div>
 
-                <div id="caja-texto-habitacion" class="caja-texto-habitacion">
-                    <p id="texto-habitacion" class="texto-habitacion">Anoche cuando dormia...
-soñe</p>
+                <canvas class="canvas-brillos" id="canvas-brillos"></canvas>
+                <div class="velo-oscuro" id="velo-oscuro"></div>
+
+                <div class="cobija" id="cobija"></div>
+                <div class="sombra" id="sombra"></div>
+                <div class="sombra-acostada" id="sombra-acostada"></div>
+
+                <div class="caja-texto-habitacion" id="caja-texto-habitacion">
+                    <p class="texto-habitacion">Anoche cuando dormía&#10;soñé, ¡bendita ilusión!,</p>
                 </div>
 
-                <div id="nube" class="nube"></div>
+                <div class="nube" id="nube"></div>
+                <button type="button" class="palabra-nube" id="palabra-bendita">bendita</button>
+                <button type="button" class="palabra-nube" id="palabra-ilusion">ilusión</button>
+                <div class="texto-bendita-ilusion" id="texto-bendita-ilusion">¡bendita ilusión!</div>
 
-                <button id="palabra-bendita" class="palabra-nube" type="button">bendita</button>
-                <button id="palabra-ilusion" class="palabra-nube" type="button">ilusion</button>
-                <div id="texto-bendita-ilusion" class="texto-bendita-ilusion">¡bendita ilusion!</div>
-
-                <div id="capa-ojos" class="capa-ojos">
+                <!-- 8 Ojos -->
+                <div class="capa-ojos" id="capa-ojos">
                     <div class="ojo ojo-pos-1" data-index="0" style="background-image: url('Lagrimas/ojo 1.png');"></div>
-                    <div class="ojo ojo-pos-2" data-index="1" style="background-image: url('Lagrimas/ojo 4.png');"></div>
-                    <div class="ojo ojo-pos-3" data-index="2" style="background-image: url('Lagrimas/ojo 2.png');"></div>
+                    <div class="ojo ojo-pos-2" data-index="1" style="background-image: url('Lagrimas/ojo 2.png');"></div>
+                    <div class="ojo ojo-pos-3" data-index="2" style="background-image: url('Lagrimas/ojo 3.png');"></div>
                     <div class="ojo ojo-pos-4" data-index="3" style="background-image: url('Lagrimas/ojo 4.png');"></div>
-                    <div class="ojo ojo-pos-5" data-index="4" style="background-image: url('Lagrimas/ojo 3.png');"></div>
+                    <div class="ojo ojo-pos-5" data-index="4" style="background-image: url('Lagrimas/ojo 5.png');"></div>
                     <div class="ojo ojo-pos-6" data-index="5" style="background-image: url('Lagrimas/ojo 1.png');"></div>
-                    <div class="ojo ojo-pos-7" data-index="6" style="background-image: url('Lagrimas/ojo 5.png');"></div>
-                    <div class="ojo ojo-pos-8" data-index="7" style="background-image: url('Lagrimas/ojo 2.png');"></div>
+                    <div class="ojo ojo-pos-7" data-index="6" style="background-image: url('Lagrimas/ojo 2.png');"></div>
+                    <div class="ojo ojo-pos-8" data-index="7" style="background-image: url('Lagrimas/ojo 3.png');"></div>
                 </div>
 
-                <div id="capa-cascadas" class="capa-cascadas">
-                    <div class="cascada cascada-pos-1" data-index="0"></div>
-                    <div class="cascada cascada-pos-2" data-index="1"></div>
-                    <div class="cascada cascada-pos-3" data-index="2"></div>
-                    <div class="cascada cascada-pos-4" data-index="3"></div>
-                    <div class="cascada cascada-pos-5" data-index="4"></div>
-                    <div class="cascada cascada-pos-6" data-index="5"></div>
-                    <div class="cascada cascada-pos-7" data-index="6"></div>
-                    <div class="cascada cascada-pos-8" data-index="7"></div>
+                <!-- 8 Cascadas -->
+                <div class="capa-cascadas" id="capa-cascadas">
+                    <div class="cascada cascada-pos-1"></div>
+                    <div class="cascada cascada-pos-2"></div>
+                    <div class="cascada cascada-pos-3"></div>
+                    <div class="cascada cascada-pos-4"></div>
+                    <div class="cascada cascada-pos-5"></div>
+                    <div class="cascada cascada-pos-6"></div>
+                    <div class="cascada cascada-pos-7"></div>
+                    <div class="cascada cascada-pos-8"></div>
                 </div>
 
-                <canvas id="canvas-gotas-cascada" class="canvas-gotas-cascada"></canvas>
-                <div id="capa-textos-ojos" class="capa-textos-ojos"></div>
+                <canvas class="canvas-gotas-cascada" id="canvas-gotas-cascada"></canvas>
+                <div class="capa-textos-ojos" id="capa-textos-ojos"></div>
             </section>
 
-            <!-- =========================================
-                 CAPA PUENTE DE AGUA (OCULTA AL INICIO)
-                 ========================================= -->
-            <div id="agua-subiendo" class="agua-subiendo">
+            <!-- Capa global de agua -->
+            <div class="agua-subiendo" id="agua-subiendo">
                 <div class="agua-imagen"></div>
-                <div id="agua-capa-solida" class="agua-capa-solida"></div>
+                <div class="agua-capa-solida"></div>
             </div>
 
-            <!-- =========================================
-                 ESCENARIO 2: BAÑOS
-                 ========================================= -->
-            <section id="escenario-banos" class="escenario banos">
-                <div id="contenedor-cristal" class="contenedor-cristal">
+            <!-- ESCENARIO 2: BAÑOS -->
+            <section class="escenario banos" id="escenario-banos">
+                <div class="contenedor-cristal" id="contenedor-cristal">
                     <div class="fondo-baldosas"></div>
-
                     <div class="caja-texto-banos">
-                        <p class="texto-banos">Di, ¿por que acequia escondida,
-agua, vienes hasta mi,
-manantial de nueva vida
-de donde nunca bebi?</p>
+                        <p class="texto-banos">Era un ardiente sol&#10;que daba calor&#10;al corazón helado.</p>
                     </div>
-
-                    <canvas id="canvas-empanado" class="canvas-empanado"></canvas>
-                    <canvas id="canvas-gotas" class="canvas-gotas"></canvas>
-                    <canvas id="canvas-grietas" class="canvas-grietas"></canvas>
+                    <canvas class="canvas-empanado" id="canvas-empanado"></canvas>
+                    <canvas class="canvas-gotas" id="canvas-gotas"></canvas>
+                    <canvas class="canvas-grietas" id="canvas-grietas"></canvas>
                 </div>
-
-                <div id="capa-fragmentos" class="capa-fragmentos"></div>
+                <div class="capa-fragmentos" id="capa-fragmentos"></div>
             </section>
 
-            <!-- =========================================
-                 ESCENARIO 3: BOSQUE
-                 ========================================= -->
-            <section id="escenario-bosque" class="escenario bosque">
-                <div id="puerta" class="puerta" role="button" tabindex="0" aria-label="Abrir puerta"></div>
+            <!-- ESCENARIO 3: BOSQUE -->
+            <section class="escenario bosque" id="escenario-bosque">
+                <div class="puerta" id="puerta" role="button" tabindex="0" aria-label="Abrir puerta"></div>
             </section>
 
-            <!-- =========================================
-                 ESCENARIO 4: COLMENA
-                 ========================================= -->
-            <section id="escenario-colmena" class="escenario colmena">
-                <div id="corazon" class="corazon" role="button" tabindex="0" aria-label="Abrir corazón"></div>
-                
-                <div id="caja-texto" class="caja-texto">
-                    <p id="texto-poema" class="texto-poema"></p>
+            <!-- ESCENARIO 4: COLMENA -->
+            <section class="escenario colmena" id="escenario-colmena">
+                <div class="corazon" id="corazon" role="button" tabindex="0" aria-label="Tocar corazón"></div>
+                <div class="caja-texto">
+                    <p class="texto-poema" id="texto-poema"></p>
                 </div>
-
-                <canvas id="canvas-abejas" class="canvas-abejas"></canvas>
+                <canvas class="canvas-abejas" id="canvas-abejas"></canvas>
             </section>
 
-            <!-- =========================================
-                 ESCENARIO 5: MIEL (PANAL, CUENCAS EXPLOSIVAS Y FLUIDO VISCOSO)
-                 ========================================= -->
-            <section id="escenario-miel" class="escenario miel">
-                <!-- Fondo oscuro final con el poema en el centro -->
-                <div id="fondo-negro-miel" class="fondo-negro-miel">
-                    <p class="texto-miel-final">Y las doradas abejas
-iban fabricando en él,
-con las amarguras viejas
-blanca cera y dulce miel.</p>
+            <!-- ESCENARIO 5: MIEL -->
+            <section class="escenario miel" id="escenario-miel">
+                <div class="fondo-negro-miel" id="fondo-negro-miel">
+                    <p class="texto-miel-final" id="texto-miel-final">y las viejas amarguras&#10;se volvían blanca cera&#10;y dulce miel.</p>
                 </div>
 
-                <!-- Contenedor de las 20 cuencas -->
-                <div id="contenedor-cuencas" class="contenedor-cuencas">
-                    <!-- Fila superior -->
-                    <div class="cuenca-item cuenca-1" data-index="0">
-                        <div class="cuenca-sprite"></div>
-                        <button class="cuenca-hitbox" type="button" aria-label="Cuenca 1"></button>
-                    </div>
-                    <div class="cuenca-item cuenca-2" data-index="1">
-                        <div class="cuenca-sprite"></div>
-                        <button class="cuenca-hitbox" type="button" aria-label="Cuenca 2"></button>
-                    </div>
-                    <div class="cuenca-item cuenca-3" data-index="2">
-                        <div class="cuenca-sprite"></div>
-                        <button class="cuenca-hitbox" type="button" aria-label="Cuenca 3"></button>
-                    </div>
-                    <div class="cuenca-item cuenca-4" data-index="3">
-                        <div class="cuenca-sprite"></div>
-                        <button class="cuenca-hitbox" type="button" aria-label="Cuenca 4"></button>
-                    </div>
-                    <div class="cuenca-item cuenca-5" data-index="4">
-                        <div class="cuenca-sprite"></div>
-                        <button class="cuenca-hitbox" type="button" aria-label="Cuenca 5"></button>
-                    </div>
-
-                    <!-- Segunda franja -->
-                    <div class="cuenca-item cuenca-6" data-index="5">
-                        <div class="cuenca-sprite"></div>
-                        <button class="cuenca-hitbox" type="button" aria-label="Cuenca 6"></button>
-                    </div>
-                    <div class="cuenca-item cuenca-7" data-index="6">
-                        <div class="cuenca-sprite"></div>
-                        <button class="cuenca-hitbox" type="button" aria-label="Cuenca 7"></button>
-                    </div>
-                    <div class="cuenca-item cuenca-8" data-index="7">
-                        <div class="cuenca-sprite"></div>
-                        <button class="cuenca-hitbox" type="button" aria-label="Cuenca 8"></button>
-                    </div>
-
-                    <!-- Tercera franja -->
-                    <div class="cuenca-item cuenca-9" data-index="8">
-                        <div class="cuenca-sprite"></div>
-                        <button class="cuenca-hitbox" type="button" aria-label="Cuenca 9"></button>
-                    </div>
-                    <div class="cuenca-item cuenca-10" data-index="9">
-                        <div class="cuenca-sprite"></div>
-                        <button class="cuenca-hitbox" type="button" aria-label="Cuenca 10"></button>
-                    </div>
-
-                    <!-- Cuarta franja -->
-                    <div class="cuenca-item cuenca-11" data-index="10">
-                        <div class="cuenca-sprite"></div>
-                        <button class="cuenca-hitbox" type="button" aria-label="Cuenca 11"></button>
-                    </div>
-                    <div class="cuenca-item cuenca-12" data-index="11">
-                        <div class="cuenca-sprite"></div>
-                        <button class="cuenca-hitbox" type="button" aria-label="Cuenca 12"></button>
-                    </div>
-                    <div class="cuenca-item cuenca-13" data-index="12">
-                        <div class="cuenca-sprite"></div>
-                        <button class="cuenca-hitbox" type="button" aria-label="Cuenca 13"></button>
-                    </div>
-
-                    <!-- Quinta franja -->
-                    <div class="cuenca-item cuenca-14" data-index="13">
-                        <div class="cuenca-sprite"></div>
-                        <button class="cuenca-hitbox" type="button" aria-label="Cuenca 14"></button>
-                    </div>
-                    <div class="cuenca-item cuenca-15" data-index="14">
-                        <div class="cuenca-sprite"></div>
-                        <button class="cuenca-hitbox" type="button" aria-label="Cuenca 15"></button>
-                    </div>
-
-                    <!-- Franja inferior -->
-                    <div class="cuenca-item cuenca-16" data-index="15">
-                        <div class="cuenca-sprite"></div>
-                        <button class="cuenca-hitbox" type="button" aria-label="Cuenca 16"></button>
-                    </div>
-                    <div class="cuenca-item cuenca-17" data-index="16">
-                        <div class="cuenca-sprite"></div>
-                        <button class="cuenca-hitbox" type="button" aria-label="Cuenca 17"></button>
-                    </div>
-                    <div class="cuenca-item cuenca-18" data-index="17">
-                        <div class="cuenca-sprite"></div>
-                        <button class="cuenca-hitbox" type="button" aria-label="Cuenca 18"></button>
-                    </div>
-                    <div class="cuenca-item cuenca-19" data-index="18">
-                        <div class="cuenca-sprite"></div>
-                        <button class="cuenca-hitbox" type="button" aria-label="Cuenca 19"></button>
-                    </div>
-                    <div class="cuenca-item cuenca-20" data-index="19">
-                        <div class="cuenca-sprite"></div>
-                        <button class="cuenca-hitbox" type="button" aria-label="Cuenca 20"></button>
-                    </div>
+                <div class="contenedor-cuencas" id="contenedor-cuencas">
+                    <div class="cuenca-item cuenca-1"><div class="cuenca-sprite"></div></div>
+                    <div class="cuenca-item cuenca-2"><div class="cuenca-sprite"></div></div>
+                    <div class="cuenca-item cuenca-3"><div class="cuenca-sprite"></div></div>
+                    <div class="cuenca-item cuenca-4"><div class="cuenca-sprite"></div></div>
+                    <div class="cuenca-item cuenca-5"><div class="cuenca-sprite"></div></div>
+                    <div class="cuenca-item cuenca-6"><div class="cuenca-sprite"></div></div>
+                    <div class="cuenca-item cuenca-7"><div class="cuenca-sprite"></div></div>
+                    <div class="cuenca-item cuenca-8"><div class="cuenca-sprite"></div></div>
+                    <div class="cuenca-item cuenca-9"><div class="cuenca-sprite"></div></div>
+                    <div class="cuenca-item cuenca-10"><div class="cuenca-sprite"></div></div>
+                    <div class="cuenca-item cuenca-11"><div class="cuenca-sprite"></div></div>
+                    <div class="cuenca-item cuenca-12"><div class="cuenca-sprite"></div></div>
+                    <div class="cuenca-item cuenca-13"><div class="cuenca-sprite"></div></div>
+                    <div class="cuenca-item cuenca-14"><div class="cuenca-sprite"></div></div>
+                    <div class="cuenca-item cuenca-15"><div class="cuenca-sprite"></div></div>
+                    <div class="cuenca-item cuenca-16"><div class="cuenca-sprite"></div></div>
+                    <div class="cuenca-item cuenca-17"><div class="cuenca-sprite"></div></div>
+                    <div class="cuenca-item cuenca-18"><div class="cuenca-sprite"></div></div>
+                    <div class="cuenca-item cuenca-19"><div class="cuenca-sprite"></div></div>
+                    <div class="cuenca-item cuenca-20"><div class="cuenca-sprite"></div></div>
                 </div>
 
-                <!-- Lienzo de sustancia viscosa de miel, burbujas y repulsión al cursor -->
-                <canvas id="canvas-miel-viscosa" class="canvas-miel-viscosa"></canvas>
+                <canvas class="canvas-miel-viscosa" id="canvas-miel-viscosa"></canvas>
+                <canvas class="canvas-abejas-miel" id="canvas-abejas-miel"></canvas>
+                <img src="linterna/abeja.png" alt="Abeja" class="abeja-miel-exploradora" id="abeja-miel-exploradora" tabindex="0" draggable="false">
             </section>
 
+            <!-- ESCENARIO 6: LINTERNA -->
+            <section class="escenario linterna" id="escenario-linterna">
+                <div class="contenedor-ojo-linterna" id="contenedor-ojo-linterna" role="button" tabindex="0" aria-label="Abrir ojo linterna">
+                    <div class="iris-linterna" id="iris-linterna"></div>
+                    <div class="pupila-linterna" id="pupila-linterna"></div>
+                    <div class="ojo-linterna-parpado" id="ojo-linterna-parpado"></div>
+                </div>
+                <canvas class="canvas-luz-linterna" id="canvas-luz-linterna"></canvas>
+            </section>
         </div>
-    </div>
+    </main>
 
     <script src="script.js"></script>
 </body>
