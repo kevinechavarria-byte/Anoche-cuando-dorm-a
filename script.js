@@ -8,6 +8,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const turbulenciaMiel = document.getElementById("turbulencia-miel");
     const turbulenciaLuz = document.getElementById("turbulencia-luz");
 
+    // Pantalla de carga inicial
+    const pantallaCarga = document.getElementById("pantalla-carga");
+    const cargaTexto = document.getElementById("carga-texto");
+    const cargaBarraProgreso = document.getElementById("carga-barra-progreso");
+
     // Controles VHS y capas de Pausa / Transición
     const controlesVhs = document.getElementById("controles-vhs");
     const btnRebobinar = document.getElementById("btn-rebobinar");
@@ -153,7 +158,6 @@ document.addEventListener("DOMContentLoaded", () => {
             pupilaLinterna.style.backgroundImage = "url('linterna/pupila(linterna).png')";
         };
         imgPupilaAlt.onerror = () => {
-            // Respaldo circular negro nítido si el archivo no existe con ninguno de los dos nombres
             pupilaLinterna.style.backgroundImage = "radial-gradient(circle, #000000 58%, rgba(0, 0, 0, 0.85) 68%, transparent 72%)";
         };
         imgPupilaAlt.src = "linterna/pupila(linterna).png";
@@ -280,33 +284,6 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // Precarga de mapas de silueta y gráficos
-    [
-        "habitacion/sombra(gif).gif",
-        "habitacion/cobija.png",
-        "Lagrimas/ojo 1.png",
-        "Lagrimas/ojo 2.png",
-        "Lagrimas/ojo 3.png",
-        "Lagrimas/ojo 4.png",
-        "Lagrimas/ojo 5.png",
-        "bosque/Puerta(cerrada).png",
-        "colmena/corazon(gif 2).gif",
-        "miel/cuenca (1).png",
-        "miel/cuenca (2).png",
-        "miel/cuenca (3).png",
-        "miel/abeja.png",
-        "linterna/abeja.png",
-        "linterna/ojo linterna (cerrado).png",
-        "linterna/ojo linterna (semiabierto).png",
-        "linterna/ojo linterna (abierto).png",
-        "linterna/iris(linterna).png",
-        "linterna/pupila.png"
-    ].forEach((ruta) => {
-        obtenerDatosSilueta(ruta);
-        const imgPre = new Image();
-        imgPre.src = ruta;
-    });
-
     // =========================================
     // 2. GESTOR DE TEMPORIZADORES PAUSABLES Y ESTADOS
     // =========================================
@@ -343,6 +320,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const estado = {
+        cargando: true,
         pausado: false,
         enTransicionVhs: false,
         escenaActual: 0,
@@ -402,6 +380,120 @@ document.addEventListener("DOMContentLoaded", () => {
     actualizarControlesVhs();
 
     // =========================================
+    // 2B. PANTALLA DE CARGA FUNCIONAL (ASSETS, FUENTES Y EFECTOS)
+    // =========================================
+    const assetsAPrecargar = [
+        // Habitación
+        "habitacion/cuarto(fondo 1).png",
+        "habitacion/cuarto(fondo 2).png",
+        "habitacion/cuarto(fondo 3).png",
+        "habitacion/cuarto(fondo 4).png",
+        "habitacion/cobija.png",
+        "habitacion/sombra(gif).gif",
+        "habitacion/sombra acostada.png",
+        "habitacion/nube 1.png",
+        "habitacion/nube 2.png",
+        "habitacion/nube 3.png",
+        "habitacion/nube 4.png",
+        "habitacion/nube.png",
+        // Lágrimas
+        "Lagrimas/ojo 1.png",
+        "Lagrimas/ojo 2.png",
+        "Lagrimas/ojo 3.png",
+        "Lagrimas/ojo 4.png",
+        "Lagrimas/ojo 5.png",
+        "Lagrimas/cascada.png",
+        "Lagrimas/agua.png",
+        // Baños
+        "baños/baldosas.png",
+        "baños/empañado(1).png",
+        // Bosque y Colmena
+        "bosque/bosque(fondo).png",
+        "bosque/Puerta(cerrada).png",
+        "bosque/Puerta(abierta).png",
+        "colmena/colmena(fondo).png",
+        "colmena/corazon(gif 2).gif",
+        // Miel
+        "miel/panal(fondo).png",
+        "miel/cuenca (1).png",
+        "miel/cuenca (2).png",
+        "miel/cuenca (3).png",
+        "miel/abeja.png",
+        "miel/miel efecto.png",
+        // Linterna
+        "linterna/abeja.png",
+        "linterna/ojo linterna (cerrado).png",
+        "linterna/ojo linterna (semiabierto).png",
+        "linterna/ojo linterna (abierto).png",
+        "linterna/iris(linterna).png",
+        "linterna/pupila.png"
+    ];
+
+    function precargarAsset(url) {
+        return new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+                obtenerDatosSilueta(url);
+                resolve();
+            };
+            img.onerror = () => resolve();
+            img.src = url;
+        });
+    }
+
+    async function iniciarCargaTotal() {
+        const totalTareas = assetsAPrecargar.length + 2; // +1 fuentes, +1 calentamiento de efectos Canvas/SVG
+        let completadas = 0;
+
+        const actualizarProgreso = () => {
+            completadas++;
+            const porcentaje = Math.min(100, Math.round((completadas / totalTareas) * 100));
+            if (cargaBarraProgreso) cargaBarraProgreso.style.width = `${porcentaje}%`;
+            if (cargaTexto) cargaTexto.textContent = `CARGANDO... ${porcentaje}%`;
+        };
+
+        // 1. Precarga de todas las imágenes y sus mapas de silueta
+        await Promise.all(
+            assetsAPrecargar.map((url) => precargarAsset(url).then(actualizarProgreso))
+        );
+
+        // 2. Precarga de tipografía personalizada (SpecialElite)
+        if (document.fonts && document.fonts.ready) {
+            await document.fonts.ready;
+        }
+        actualizarProgreso();
+
+        // 3. Pre-calentamiento de filtros SVG y contextos Canvas
+        await new Promise((resolve) => {
+            requestAnimationFrame(() => {
+                const canvasWarmup = document.createElement("canvas");
+                canvasWarmup.width = 64;
+                canvasWarmup.height = 64;
+                const ctxWarmup = canvasWarmup.getContext("2d");
+                if (ctxWarmup) {
+                    ctxWarmup.filter = "blur(4px)";
+                    ctxWarmup.fillStyle = "rgba(255,255,255,0.5)";
+                    ctxWarmup.fillRect(0, 0, 64, 64);
+                }
+                actualizarProgreso();
+                resolve();
+            });
+        });
+
+        // Ocultar pantalla de carga y arrancar el escenario inicial
+        setTimeout(() => {
+            estado.cargando = false;
+            if (pantallaCarga) {
+                pantallaCarga.classList.add("oculta");
+                setTimeout(() => {
+                    if (pantallaCarga.parentNode) pantallaCarga.remove();
+                }, 850);
+            }
+            iniciarSecuenciaHabitacion();
+        }, 350);
+    }
+
+    // =========================================
     // 3. CÁMARA INTERACTIVA SUAVE
     // =========================================
     let objetivoX = 0;
@@ -415,6 +507,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     visor.addEventListener("mousemove", (e) => {
         if (
+            estado.cargando ||
             estado.pausado ||
             estado.enTransicionVhs ||
             estado.estaBorrando ||
@@ -606,7 +699,8 @@ document.addEventListener("DOMContentLoaded", () => {
         }, 3500);
     }
 
-    iniciarSecuenciaHabitacion();
+    // Iniciar carga total antes de comenzar la animación
+    iniciarCargaTotal();
 
     vincularHoverForma(sombra, {
         esInteractivo: () => estado.sombraListaParaClick && !estado.sombraAcostadaActiva
@@ -1914,11 +2008,9 @@ document.addEventListener("DOMContentLoaded", () => {
             const col = indice % cols;
             const fila = Math.floor(indice / cols) % filas;
 
-            // Punto intermedio dentro de la pantalla para garantizar barrido total
             this.objetivoX = ((col + 0.5) / cols) * cw + (Math.random() - 0.5) * 35;
             this.objetivoY = ((fila + 0.5) / filas) * ch + (Math.random() - 0.5) * 35;
 
-            // Origen distribuido en los 360 grados (todas las direcciones alrededor del visor)
             const anguloEntrada = (Math.PI * 2 * indice) / total + (Math.random() - 0.5) * 0.35;
             const radioExterior = Math.hypot(cw, ch) * 0.72 + (indice % 3) * 45;
             const centroX = cw * 0.5;
@@ -1927,7 +2019,6 @@ document.addEventListener("DOMContentLoaded", () => {
             this.x = centroX + Math.cos(anguloEntrada) * radioExterior;
             this.y = centroY + Math.sin(anguloEntrada) * radioExterior;
 
-            // Salida hacia el lado opuesto atravesando el lienzo
             const anguloSalida = anguloEntrada + Math.PI + (Math.random() - 0.5) * 0.45;
             this.salidaX = centroX + Math.cos(anguloSalida) * (radioExterior + 90);
             this.salidaY = centroY + Math.sin(anguloSalida) * (radioExterior + 90);
@@ -2465,11 +2556,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 pupilaDespX += (objPupilaX - pupilaDespX) * 0.14;
                 pupilaDespY += (objPupilaY - pupilaDespY) * 0.14;
 
-                // La pupila aumenta de tamaño si el cursor se acerca y se hace más pequeña si se aleja
+                // La pupila vuelve a la normalidad (1.0) cuando el cursor se aleja
+                // y se agranda suavemente cuando el cursor/monitor se acerca al ojo
                 const distanciaNorm = Math.hypot(deltaX, deltaY);
-                const cercania = Math.max(0, Math.min(1, 1 - distanciaNorm / 0.62));
-                const escalaPupilaObjetivo = 0.85 + cercania * 0.65;
-                pupilaEscalaActual += (escalaPupilaObjetivo - pupilaEscalaActual) * 0.12;
+                const cercania = Math.max(0, Math.min(1, 1 - distanciaNorm / 0.55));
+                const escalaPupilaObjetivo = 1.0 + cercania * 0.75;
+                pupilaEscalaActual += (escalaPupilaObjetivo - pupilaEscalaActual) * 0.14;
 
                 irisLinterna.style.transform = `translate3d(${irisDespX.toFixed(2)}px, ${irisDespY.toFixed(2)}px, 0)`;
                 pupilaLinterna.style.transform = `translate3d(${pupilaDespX.toFixed(2)}px, ${pupilaDespY.toFixed(2)}px, 0) scale(${pupilaEscalaActual.toFixed(3)})`;
@@ -2736,7 +2828,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function navegarVhs(direccion) {
-        if (estado.enTransicionVhs) return;
+        if (estado.cargando || estado.enTransicionVhs) return;
         const destino = estado.escenaActual + direccion;
         if (destino < 0 || destino >= listaEscenarios.length) return;
 
@@ -2774,7 +2866,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function alternarPausa(forzarEstado = null) {
-        if (estado.enTransicionVhs) return;
+        if (estado.cargando || estado.enTransicionVhs) return;
         const nuevoEstado = forzarEstado !== null ? forzarEstado : !estado.pausado;
         if (nuevoEstado === estado.pausado) return;
 
