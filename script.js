@@ -30,13 +30,15 @@ document.addEventListener("DOMContentLoaded", () => {
         ctx.imageSmoothingQuality = "high";
     }
 
-    // Escenarios (0..5)
+    // Escenarios (0..7)
     const escenarioHabitacion = document.getElementById("escenario-habitacion");
     const escenarioBanos = document.getElementById("escenario-banos");
     const escenarioBosque = document.getElementById("escenario-bosque");
     const escenarioColmena = document.getElementById("escenario-colmena");
     const escenarioMiel = document.getElementById("escenario-miel");
     const escenarioLinterna = document.getElementById("escenario-linterna");
+    const escenarioCalor = document.getElementById("escenario-calor");
+    const escenarioDeus = document.getElementById("escenario-deus");
 
     const listaEscenarios = [
         escenarioHabitacion,
@@ -44,7 +46,9 @@ document.addEventListener("DOMContentLoaded", () => {
         escenarioBosque,
         escenarioColmena,
         escenarioMiel,
-        escenarioLinterna
+        escenarioLinterna,
+        escenarioCalor,
+        escenarioDeus
     ];
 
     // Escenario 1: Habitación
@@ -147,7 +151,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     const ojoLinternaParpado = document.getElementById("ojo-linterna-parpado");
 
-    // Verificación y respaldo automático para la imagen de la pupila
     const imgPupilaCheck = new Image();
     imgPupilaCheck.onload = () => {
         pupilaLinterna.style.backgroundImage = "url('linterna/pupila.png')";
@@ -164,7 +167,6 @@ document.addEventListener("DOMContentLoaded", () => {
     };
     imgPupilaCheck.src = "linterna/pupila.png";
 
-    // Garantizar el orden exacto de capas dentro de contenedorOjoLinterna
     contenedorOjoLinterna.appendChild(irisLinterna);
     contenedorOjoLinterna.appendChild(pupilaLinterna);
     contenedorOjoLinterna.appendChild(ojoLinternaParpado);
@@ -172,6 +174,32 @@ document.addEventListener("DOMContentLoaded", () => {
     const canvasLuzLinterna = document.getElementById("canvas-luz-linterna");
     const ctxLuzLinterna = canvasLuzLinterna.getContext("2d");
     configurarSuavizadoCanvas(ctxLuzLinterna);
+
+    // Escenarios 7 y 8: Calor, Deus y Créditos
+    const destelloBlancoCalor = document.getElementById("destello-blanco-calor");
+    const checkGalaxia = new Image();
+    checkGalaxia.onerror = () => {
+        const altJpg = new Image();
+        altJpg.onload = () => { escenarioDeus.style.backgroundImage = "url('deus/fondo galaxia.jpg')"; };
+        altJpg.src = "deus/fondo galaxia.jpg";
+    };
+    checkGalaxia.src = "deus/fondo galaxia.png";
+
+    const textoCalor = document.getElementById("texto-calor");
+    const ojosCalor = document.querySelectorAll(".ojo-calor-wrap");
+    const capaFuegoBordes = document.getElementById("capa-fuego-bordes");
+    const canvasEstrellasDeus = document.getElementById("canvas-estrellas-deus");
+    const ctxEstrellasDeus = canvasEstrellasDeus.getContext("2d");
+    configurarSuavizadoCanvas(ctxEstrellasDeus);
+    const manoAdan = document.getElementById("mano-adan");
+    const manoDios = document.getElementById("mano-dios");
+    const hitboxAdan = document.getElementById("hitbox-adan");
+    const hitboxDios = document.getElementById("hitbox-dios");
+    const anclaAdan = document.getElementById("ancla-adan");
+    const anclaDios = document.getElementById("ancla-dios");
+    const destelloDeus = document.getElementById("destello-deus");
+    const cajaTextoDeus = document.getElementById("caja-texto-deus");
+    const pantallaFinalEstatica = document.getElementById("pantalla-final-estatica");
 
     // =========================================
     // 1B. DETECCIÓN EXACTA POR SILUETA (IGNORA TRANSPARENCIA DE IMÁGENES)
@@ -324,6 +352,7 @@ document.addEventListener("DOMContentLoaded", () => {
         pausado: false,
         enTransicionVhs: false,
         escenaActual: 0,
+        escenaMaximaAlcanzada: 0,
         // Habitación
         sombraListaParaClick: false,
         sombraAcostadaActiva: false,
@@ -355,7 +384,6 @@ document.addEventListener("DOMContentLoaded", () => {
         mielCoberturaTotal: false,
         canvasMielIniciado: false,
         ruidoMielIniciado: false,
-        // Abeja caminante y enjambre limpiador de miel
         abejaExploradoraActiva: false,
         abejaExploradoraClicada: false,
         enjambreLimpiadorActivo: false,
@@ -364,26 +392,35 @@ document.addEventListener("DOMContentLoaded", () => {
         linternaActiva: false,
         ojoLinternaListoParaClick: false,
         ojoLinternaAbierto: false,
-        luzLinternaVisible: false
+        luzLinternaVisible: false,
+        // Escenario 7: Calor
+        calorActivo: false,
+        ojosCalorEncendidos: 0,
+        quemaduraCalorIniciada: false
     };
 
     function actualizarControlesVhs() {
         btnRebobinar.disabled = estado.escenaActual <= 0 || estado.enTransicionVhs;
-        btnAdelantar.disabled = estado.escenaActual >= listaEscenarios.length - 1 || estado.enTransicionVhs;
+        btnAdelantar.disabled =
+            estado.escenaActual >= estado.escenaMaximaAlcanzada ||
+            estado.escenaActual >= listaEscenarios.length - 1 ||
+            estado.enTransicionVhs;
     }
 
     function registrarEscenaAlcanzada(indice) {
         estado.escenaActual = indice;
+        if (indice > estado.escenaMaximaAlcanzada) {
+            estado.escenaMaximaAlcanzada = indice;
+        }
         actualizarControlesVhs();
     }
 
     actualizarControlesVhs();
 
     // =========================================
-    // 2B. PANTALLA DE CARGA FUNCIONAL (ASSETS, FUENTES Y EFECTOS)
+    // 2B. PANTALLA DE CARGA FUNCIONAL
     // =========================================
     const assetsAPrecargar = [
-        // Habitación
         "habitacion/cuarto(fondo 1).png",
         "habitacion/cuarto(fondo 2).png",
         "habitacion/cuarto(fondo 3).png",
@@ -396,7 +433,6 @@ document.addEventListener("DOMContentLoaded", () => {
         "habitacion/nube 3.png",
         "habitacion/nube 4.png",
         "habitacion/nube.png",
-        // Lágrimas
         "Lagrimas/ojo 1.png",
         "Lagrimas/ojo 2.png",
         "Lagrimas/ojo 3.png",
@@ -404,23 +440,19 @@ document.addEventListener("DOMContentLoaded", () => {
         "Lagrimas/ojo 5.png",
         "Lagrimas/cascada.png",
         "Lagrimas/agua.png",
-        // Baños
         "baños/baldosas.png",
         "baños/empañado(1).png",
-        // Bosque y Colmena
         "bosque/bosque(fondo).png",
         "bosque/Puerta(cerrada).png",
         "bosque/Puerta(abierta).png",
         "colmena/colmena(fondo).png",
         "colmena/corazon(gif 2).gif",
-        // Miel
         "miel/panal(fondo).png",
         "miel/cuenca (1).png",
         "miel/cuenca (2).png",
         "miel/cuenca (3).png",
         "miel/abeja.png",
         "miel/miel efecto.png",
-        // Linterna
         "linterna/abeja.png",
         "linterna/ojo linterna (cerrado).png",
         "linterna/ojo linterna (semiabierto).png",
@@ -442,7 +474,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     async function iniciarCargaTotal() {
-        const totalTareas = assetsAPrecargar.length + 2; // +1 fuentes, +1 calentamiento de efectos Canvas/SVG
+        const totalTareas = assetsAPrecargar.length + 2;
         let completadas = 0;
 
         const actualizarProgreso = () => {
@@ -452,18 +484,15 @@ document.addEventListener("DOMContentLoaded", () => {
             if (cargaTexto) cargaTexto.textContent = `CARGANDO... ${porcentaje}%`;
         };
 
-        // 1. Precarga de todas las imágenes y sus mapas de silueta
         await Promise.all(
             assetsAPrecargar.map((url) => precargarAsset(url).then(actualizarProgreso))
         );
 
-        // 2. Precarga de tipografía personalizada (SpecialElite)
         if (document.fonts && document.fonts.ready) {
             await document.fonts.ready;
         }
         actualizarProgreso();
 
-        // 3. Pre-calentamiento de filtros SVG y contextos Canvas
         await new Promise((resolve) => {
             requestAnimationFrame(() => {
                 const canvasWarmup = document.createElement("canvas");
@@ -480,7 +509,6 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         });
 
-        // Ocultar pantalla de carga y arrancar el escenario inicial
         setTimeout(() => {
             estado.cargando = false;
             if (pantallaCarga) {
@@ -699,7 +727,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }, 3500);
     }
 
-    // Iniciar carga total antes de comenzar la animación
     iniciarCargaTotal();
 
     vincularHoverForma(sombra, {
@@ -1588,7 +1615,6 @@ document.addEventListener("DOMContentLoaded", () => {
     let cursorMielY = -999;
     let cursorMielActivo = false;
 
-    // Estado de la primera abeja caminante (sin arrastre de miel)
     let abejaExpX = 0.715;
     let abejaExpY = 0.017;
     let abejaExpAnguloDeg = -18;
@@ -1840,7 +1866,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     if (g.vida <= 0) gotasMetaball.splice(i, 1);
                 }
 
-                // Barrido de miel por el cursor y por el enjambre limpiador (NO por la primera abeja)
                 if (estado.mielCoberturaTotal) {
                     ctxCrudoMascara.globalCompositeOperation = "destination-out";
 
@@ -1867,7 +1892,6 @@ document.addEventListener("DOMContentLoaded", () => {
                         ctxCrudoMascara.fill();
                     }
 
-                    // Nodos de limpieza creados únicamente por el grupo de abejas tras hacer clic
                     for (let i = nodosBarridoAbejas.length - 1; i >= 0; i--) {
                         const nb = nodosBarridoAbejas[i];
                         const gradAb = ctxCrudoMascara.createRadialGradient(nb.x, nb.y, nb.radio * 0.25, nb.x, nb.y, nb.radio);
@@ -1946,7 +1970,6 @@ document.addEventListener("DOMContentLoaded", () => {
         bucleMielViscosa();
     }
 
-    // Primera abeja caminante (sin efecto de arrastre de miel)
     function iniciarAbejaExploradoraMiel() {
         if (estado.abejaExploradoraActiva || !escenarioMiel.classList.contains("activo")) return;
         estado.abejaExploradoraActiva = true;
@@ -1995,7 +2018,6 @@ document.addEventListener("DOMContentLoaded", () => {
         requestAnimationFrame(bucleAbejaExploradora);
     }
 
-    // Resto de las abejas viniendo de TODAS las direcciones (arriba, abajo, izquierda, derecha, esquinas)
     class AbejaCaminanteLimpiadora {
         constructor(indice, total) {
             const cw = canvasAbejasMiel.width;
@@ -2231,7 +2253,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 fondoNegroMiel.classList.add("visible");
                 iniciarRuidoMiel();
 
-                // La abeja aparece 7 segundos después de cubrirse la miel
                 programarPausable(() => {
                     iniciarAbejaExploradoraMiel();
                 }, 7000);
@@ -2433,7 +2454,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // =========================================
-    // 11B. ESCENARIO 6: LINTERNA (IRIS MÁS GRANDE + PUPILA VISIBLE ENCIMA DE IRIS + LUZ AÑADIR)
+    // 11B. ESCENARIO 6: LINTERNA
     // =========================================
     const textoLinternaFinal = "Anoche cuando dormía\nsoñé, ¡bendita ilusión!,\nque un ardiente sol lucía\ndentro de mi corazón.";
 
@@ -2478,17 +2499,17 @@ document.addEventListener("DOMContentLoaded", () => {
         contenedorOjoLinterna.classList.remove("forma-hover");
         contenedorOjoLinterna.style.cursor = "default";
 
-        // Paso 1: ojo linterna (semiabierto) + iris(linterna) + pupila encima del iris
         ojoLinternaParpado.style.backgroundImage = "url('linterna/ojo linterna (semiabierto).png')";
         irisLinterna.classList.add("visible");
         pupilaLinterna.classList.add("visible");
 
-        // Paso 2: ojo linterna (abierto) y encendido del haz de luz con efecto añadir por encima
         programarPausable(() => {
             if (!estado.linternaActiva) return;
             ojoLinternaParpado.style.backgroundImage = "url('linterna/ojo linterna (abierto).png')";
             estado.luzLinternaVisible = true;
             canvasLuzLinterna.classList.add("visible");
+            irisLinterna.classList.add("interactivo-calor");
+            pupilaLinterna.classList.add("interactivo-calor");
         }, 320);
     });
 
@@ -2540,7 +2561,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 const deltaX = cursorLinternaNormX - origenPupilaNormX;
                 const deltaY = cursorLinternaNormY - origenPupilaNormY;
 
-                // Desplazamiento ocular suave de iris y pupila siguiendo el cursor
                 const maxIrisX = cw * 0.036;
                 const maxIrisY = ch * 0.028;
                 const maxPupilaX = cw * 0.052;
@@ -2556,8 +2576,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 pupilaDespX += (objPupilaX - pupilaDespX) * 0.14;
                 pupilaDespY += (objPupilaY - pupilaDespY) * 0.14;
 
-                // La pupila vuelve a la normalidad (1.0) cuando el cursor se aleja
-                // y se agranda suavemente cuando el cursor/monitor se acerca al ojo
                 const distanciaNorm = Math.hypot(deltaX, deltaY);
                 const cercania = Math.max(0, Math.min(1, 1 - distanciaNorm / 0.55));
                 const escalaPupilaObjetivo = 1.0 + cercania * 0.75;
@@ -2566,7 +2584,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 irisLinterna.style.transform = `translate3d(${irisDespX.toFixed(2)}px, ${irisDespY.toFixed(2)}px, 0)`;
                 pupilaLinterna.style.transform = `translate3d(${pupilaDespX.toFixed(2)}px, ${pupilaDespY.toFixed(2)}px, 0) scale(${pupilaEscalaActual.toFixed(3)})`;
 
-                // El haz triangular nace exactamente del centro de la pupila y sigue sus movimientos
                 luzApuntandoNormX += (cursorLinternaNormX - luzApuntandoNormX) * 0.14;
                 luzApuntandoNormY += (cursorLinternaNormY - luzApuntandoNormY) * 0.14;
 
@@ -2601,7 +2618,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 ctxLuzLinterna.clearRect(0, 0, cw, ch);
 
                 if (estado.luzLinternaVisible) {
-                    // 1. Máscara del haz triangular blanco ligeramente difuminado y glitchado
                     ctxMascaraLuz.clearRect(0, 0, cw, ch);
                     ctxMascaraLuz.save();
                     ctxMascaraLuz.filter = `blur(${Math.max(4, cw * 0.0065).toFixed(1)}px)`;
@@ -2636,7 +2652,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     }
                     ctxMascaraLuz.restore();
 
-                    // 2. Efecto Añadir ("lighter") para la luz blanca por encima
                     ctxLuzLinterna.save();
                     ctxLuzLinterna.globalCompositeOperation = "lighter";
                     ctxLuzLinterna.drawImage(canvasMascaraLuz, 0, 0);
@@ -2650,7 +2665,6 @@ document.addEventListener("DOMContentLoaded", () => {
                         ctxLuzLinterna.restore();
                     }
 
-                    // 3. Revelar el texto negro ÚNICAMENTE donde ilumina el triángulo
                     ctxLuzLinterna.globalCompositeOperation = "source-over";
                     dibujarTextoLinternaEnCanvas(ctxTextoLinterna, cw, ch);
                     ctxTextoLinterna.globalCompositeOperation = "destination-in";
@@ -2679,8 +2693,8 @@ document.addEventListener("DOMContentLoaded", () => {
         estado.luzLinternaVisible = false;
 
         ojoLinternaParpado.style.backgroundImage = "url('linterna/ojo linterna (cerrado).png')";
-        irisLinterna.classList.remove("visible");
-        pupilaLinterna.classList.remove("visible");
+        irisLinterna.classList.remove("visible", "interactivo-calor");
+        pupilaLinterna.classList.remove("visible", "interactivo-calor");
         canvasLuzLinterna.classList.remove("visible");
         contenedorOjoLinterna.classList.remove("visible", "abierto", "forma-hover");
 
@@ -2697,6 +2711,289 @@ document.addEventListener("DOMContentLoaded", () => {
             estado.ojoLinternaListoParaClick = true;
         }, 1200);
     }
+
+    // =========================================
+    // 11C. ESCENARIO 7: CALOR -> QUEMA -> DEUS -> CRÉDITOS
+    // =========================================
+    function dispararTransicionACalor() {
+        if (estado.pausado || !estado.linternaActiva || !estado.ojoLinternaAbierto || estado.calorActivo) return;
+        estado.calorActivo = true;
+        irisLinterna.classList.remove("interactivo-calor");
+        pupilaLinterna.classList.remove("interactivo-calor");
+        destelloBlancoCalor.classList.add("activo");
+        programarPausable(() => {
+            estado.linternaActiva = false;
+            estado.luzLinternaVisible = false;
+            escenarioLinterna.classList.remove("activo");
+            escenarioCalor.classList.add("activo");
+            registrarEscenaAlcanzada(6);
+            requestAnimationFrame(() => destelloBlancoCalor.classList.remove("activo"));
+        }, 680);
+    }
+
+    irisLinterna.addEventListener("click", (e) => { e.stopPropagation(); dispararTransicionACalor(); });
+    pupilaLinterna.addEventListener("click", (e) => { e.stopPropagation(); dispararTransicionACalor(); });
+
+    const posicionesFuegoBorde = [
+        { left: "-8%", bottom: "-12%", width: "55%", height: "55%", rot: "0deg" },
+        { left: "53%", bottom: "-12%", width: "55%", height: "55%", rot: "0deg" },
+        { left: "-15%", top: "-12%", width: "52%", height: "52%", rot: "180deg" },
+        { left: "63%", top: "-12%", width: "52%", height: "52%", rot: "180deg" },
+        { left: "-18%", top: "22%", width: "48%", height: "60%", rot: "90deg" },
+        { left: "70%", top: "22%", width: "48%", height: "60%", rot: "-90deg" },
+        { left: "22%", bottom: "-14%", width: "56%", height: "62%", rot: "0deg" },
+        { left: "22%", top: "-14%", width: "56%", height: "62%", rot: "180deg" }
+    ];
+
+    function agregarFuegoEnBorde(indice) {
+        const cfg = posicionesFuegoBorde[indice % posicionesFuegoBorde.length];
+        const img = document.createElement("img");
+        img.src = "calor/fuego (gif).gif";
+        img.className = "fuego-borde-item";
+        img.alt = "";
+        if (cfg.left) img.style.left = cfg.left;
+        if (cfg.top) img.style.top = cfg.top;
+        if (cfg.bottom) img.style.bottom = cfg.bottom;
+        img.style.width = cfg.width;
+        img.style.height = cfg.height;
+        img.style.transform = `rotate(${cfg.rot}) scale(1.15)`;
+        capaFuegoBordes.appendChild(img);
+        requestAnimationFrame(() => requestAnimationFrame(() => img.classList.add("visible")));
+    }
+
+    function dispararGlitchCalor() {
+        escenarioCalor.classList.remove("glitch-fuego");
+        void escenarioCalor.offsetWidth;
+        escenarioCalor.classList.add("glitch-fuego");
+        programarPausable(() => escenarioCalor.classList.remove("glitch-fuego"), 440);
+    }
+
+    ojosCalor.forEach((wrap) => {
+        wrap.addEventListener("click", (e) => {
+            if (estado.pausado || !estado.calorActivo || wrap.classList.contains("encendido")) return;
+            e.stopPropagation();
+            const num = wrap.dataset.ojo;
+            const imgDiv = wrap.querySelector(".ojo-calor-img");
+            wrap.classList.add("encendido", "temblando");
+            dispararGlitchCalor();
+            agregarFuegoEnBorde(estado.ojosCalorEncendidos);
+            estado.ojosCalorEncendidos++;
+
+            const testRojo = new Image();
+            testRojo.onload = () => { imgDiv.style.backgroundImage = `url('calor/ojo ${num} (rojo).png')`; };
+            testRojo.onerror = () => { imgDiv.style.backgroundImage = `url('calor/ojo ${num} (rojo).png')`; };
+            testRojo.src = `calor/ojo ${num} (rojo).png`;
+
+            if (!textoCalor.classList.contains("ardiendo")) {
+                textoCalor.classList.add("ardiendo");
+            }
+
+            if (estado.ojosCalorEncendidos >= ojosCalor.length && !estado.quemaduraCalorIniciada) {
+                estado.quemaduraCalorIniciada = true;
+                programarPausable(() => {
+                    iniciarQuemaduraADeus();
+                }, 1400);
+            }
+        });
+    });
+
+    let estrellasDeusActivas = false;
+    function iniciarEstrellasDeus() {
+        if (estrellasDeusActivas) return;
+        estrellasDeusActivas = true;
+        const cw = visor.clientWidth;
+        const ch = visor.clientHeight;
+        canvasEstrellasDeus.width = cw;
+        canvasEstrellasDeus.height = ch;
+
+        const estrellas = Array.from({ length: 135 }, () => ({
+            x: Math.random() * cw,
+            y: Math.random() * ch,
+            r: Math.random() * 1.9 + 0.4,
+            fase: Math.random() * Math.PI * 2,
+            vel: Math.random() * 0.035 + 0.008,
+            cruz: Math.random() < 0.14
+        }));
+
+        function loopEstrellas() {
+            if (!escenarioDeus.classList.contains("activo") && !escenarioDeus.classList.contains("visible-debajo")) {
+                estrellasDeusActivas = false;
+                return;
+            }
+            if (!estado.pausado) {
+                ctxEstrellasDeus.clearRect(0, 0, cw, ch);
+                for (const s of estrellas) {
+                    s.fase += s.vel;
+                    const alfa = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(s.fase));
+                    ctxEstrellasDeus.save();
+                    ctxEstrellasDeus.globalAlpha = alfa;
+                    ctxEstrellasDeus.fillStyle = "#FFFFFF";
+                    ctxEstrellasDeus.beginPath();
+                    ctxEstrellasDeus.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                    ctxEstrellasDeus.fill();
+                    if (s.cruz) {
+                        const l = s.r * 4.5;
+                        ctxEstrellasDeus.strokeStyle = "rgba(255, 255, 255, 0.75)";
+                        ctxEstrellasDeus.lineWidth = 0.9;
+                        ctxEstrellasDeus.beginPath();
+                        ctxEstrellasDeus.moveTo(s.x - l, s.y);
+                        ctxEstrellasDeus.lineTo(s.x + l, s.y);
+                        ctxEstrellasDeus.moveTo(s.x, s.y - l);
+                        ctxEstrellasDeus.lineTo(s.x, s.y + l);
+                        ctxEstrellasDeus.stroke();
+                    }
+                    ctxEstrellasDeus.restore();
+                }
+            }
+            requestAnimationFrame(loopEstrellas);
+        }
+        requestAnimationFrame(loopEstrellas);
+    }
+
+    function iniciarQuemaduraADeus() {
+        if (!escenarioCalor.classList.contains("activo")) return;
+        escenarioDeus.classList.add("visible-debajo");
+        iniciarEstrellasDeus();
+        dispararGlitchCalor();
+        const fuegoCentral = document.createElement("img");
+        fuegoCentral.src = "calor/fuego (gif).gif";
+        fuegoCentral.className = "fuego-borde-item visible";
+        fuegoCentral.style.left = "-10%";
+        fuegoCentral.style.top = "-10%";
+        fuegoCentral.style.width = "120%";
+        fuegoCentral.style.height = "120%";
+        capaFuegoBordes.appendChild(fuegoCentral);
+
+        programarPausable(() => {
+            escenarioCalor.classList.add("consumiendose");
+            capaFuegoBordes.classList.add("desvanecer");
+            programarPausable(() => {
+                escenarioCalor.classList.remove("activo", "consumiendose", "glitch-fuego");
+                capaFuegoBordes.innerHTML = "";
+                capaFuegoBordes.classList.remove("desvanecer");
+                escenarioDeus.classList.remove("visible-debajo");
+                escenarioDeus.classList.add("activo");
+                estado.calorActivo = false;
+                registrarEscenaAlcanzada(7);
+            }, 1150);
+        }, 550);
+    }
+
+    let manosDeusVisibles = false;
+    let manosDeusBloqueadas = false;
+
+    function resetearManosDeus() {
+        manosDeusVisibles = false;
+        manosDeusBloqueadas = false;
+        escenarioDeus.classList.remove("manos-visibles", "glitch-activo");
+        destelloDeus.classList.remove("activo");
+        cajaTextoDeus.classList.remove("activo");
+        pantallaFinalEstatica.classList.remove("activo");
+        manoAdan.classList.remove("sin-transicion", "bloqueada");
+        manoDios.classList.remove("sin-transicion", "bloqueada");
+        manoAdan.style.left = "-2%";
+        manoAdan.style.top = "18%";
+        manoDios.style.left = "53%";
+        manoDios.style.top = "-4%";
+    }
+
+    escenarioDeus.addEventListener("click", () => {
+        if (estado.pausado || !escenarioDeus.classList.contains("activo") || manosDeusVisibles) return;
+        manosDeusVisibles = true;
+        escenarioDeus.classList.add("manos-visibles");
+    });
+
+    function verificarContactoManos() {
+        if (manosDeusBloqueadas) return;
+        const rVisor = visor.getBoundingClientRect();
+        const rA = hitboxAdan.getBoundingClientRect();
+        const rD = hitboxDios.getBoundingClientRect();
+        const ax = rA.left + rA.width / 2;
+        const ay = rA.top + rA.height / 2;
+        const dx = rD.left + rD.width / 2;
+        const dy = rD.top + rD.height / 2;
+        const dist = Math.hypot(ax - dx, ay - dy);
+        const umbral = (rA.width + rD.width) * 0.65;
+
+        if (dist <= umbral) {
+            manosDeusBloqueadas = true;
+            manoAdan.classList.add("bloqueada");
+            manoDios.classList.add("bloqueada");
+            const mx = (((ax + dx) / 2 - rVisor.left) / rVisor.width) * 100;
+            const my = (((ay + dy) / 2 - rVisor.top) / rVisor.height) * 100;
+            destelloDeus.style.setProperty("--fx", `${mx.toFixed(1)}%`);
+            destelloDeus.style.setProperty("--fy", `${my.toFixed(1)}%`);
+            destelloDeus.classList.add("activo");
+            cajaTextoDeus.classList.add("activo");
+        }
+    }
+
+    function hacerManoArrastrable(el, anclaEl, esIzquierda) {
+        let arrastrando = false;
+        let offsetX = 0;
+        let offsetY = 0;
+
+        el.addEventListener("pointerdown", (e) => {
+            if (estado.pausado || !manosDeusVisibles || manosDeusBloqueadas) return;
+            e.stopPropagation();
+            arrastrando = true;
+            el.classList.add("sin-transicion");
+            el.setPointerCapture(e.pointerId);
+            const rectEl = el.getBoundingClientRect();
+            offsetX = e.clientX - rectEl.left;
+            offsetY = e.clientY - rectEl.top;
+        });
+
+        el.addEventListener("pointermove", (e) => {
+            if (!arrastrando || estado.pausado || manosDeusBloqueadas) return;
+            const rectVisor = visor.getBoundingClientRect();
+            const rectEl = el.getBoundingClientRect();
+            let nuevoX = e.clientX - rectVisor.left - offsetX;
+            let nuevoY = e.clientY - rectVisor.top - offsetY;
+
+            // Usar la posición del ancla dentro de la mano para que no entre por completo en pantalla
+            const rectAncla = anclaEl.getBoundingClientRect();
+            const offsetAnclaX = (rectAncla.left + rectAncla.width / 2) - rectEl.left;
+
+            const margenVisible = Math.min(rectEl.width * 0.25, 110);
+            const minX = esIzquierda ? -rectEl.width + margenVisible : -offsetAnclaX + rectVisor.width * 0.05;
+            const maxX = esIzquierda ? -offsetAnclaX : rectVisor.width - margenVisible;
+            const minY = -rectEl.height * 0.35;
+            const maxY = rectVisor.height - rectEl.height * 0.65;
+
+            nuevoX = Math.max(minX, Math.min(maxX, nuevoX));
+            nuevoY = Math.max(minY, Math.min(maxY, nuevoY));
+
+            el.style.left = `${((nuevoX / rectVisor.width) * 100).toFixed(2)}%`;
+            el.style.top = `${((nuevoY / rectVisor.height) * 100).toFixed(2)}%`;
+            verificarContactoManos();
+        });
+
+        const soltar = (e) => {
+            if (!arrastrando) return;
+            arrastrando = false;
+            try { el.releasePointerCapture(e.pointerId); } catch (_) {}
+            verificarContactoManos();
+        };
+        el.addEventListener("pointerup", soltar);
+        el.addEventListener("pointercancel", soltar);
+    }
+
+    hacerManoArrastrable(manoAdan, anclaAdan, true);
+    hacerManoArrastrable(manoDios, anclaDios, false);
+
+    cajaTextoDeus.addEventListener("click", (e) => {
+        if (estado.pausado || !manosDeusBloqueadas || pantallaFinalEstatica.classList.contains("activo")) return;
+        e.stopPropagation();
+        escenarioDeus.classList.add("glitch-activo");
+        vhsEtiqueta.textContent = "FIN";
+        capaVhsGlitch.classList.add("activo");
+        programarPausable(() => {
+            escenarioDeus.classList.remove("glitch-activo");
+            capaVhsGlitch.classList.remove("activo");
+            pantallaFinalEstatica.classList.add("activo");
+        }, 620);
+    });
 
     // =========================================
     // 12. PREPARACIÓN LIMPIA DE ESCENAS Y NAVEGACIÓN VHS (REW / PAUSA / FF)
@@ -2824,53 +3121,66 @@ document.addEventListener("DOMContentLoaded", () => {
             iniciarCanvasMielViscosa();
         } else if (indice === 5) {
             iniciarEscenarioLinterna();
+        } else if (indice === 6) {
+            estado.calorActivo = true;
+            estado.ojosCalorEncendidos = 0;
+            estado.quemaduraCalorIniciada = false;
+            textoCalor.classList.remove("ardiendo");
+            ojosCalor.forEach((w) => {
+                w.classList.remove("encendido", "temblando");
+                const num = w.dataset.ojo;
+                w.querySelector(".ojo-calor-img").style.backgroundImage = `url('Lagrimas/ojo ${num}.png')`;
+            });
+        } else if (indice === 7) {
+            resetearManosDeus();
+            iniciarEstrellasDeus();
         }
     }
 
-    function navegarVhs(direccion) {
+    function cambiarEscenaConVhs(nuevoIndice, direccion) {
         if (estado.cargando || estado.enTransicionVhs) return;
-        const destino = estado.escenaActual + direccion;
-        if (destino < 0 || destino >= listaEscenarios.length) return;
+        if (
+            nuevoIndice < 0 ||
+            nuevoIndice >= listaEscenarios.length ||
+            nuevoIndice > estado.escenaMaximaAlcanzada ||
+            nuevoIndice === estado.escenaActual
+        ) return;
 
         if (estado.pausado) {
-            alternarPausa(false);
+            alternarPausa();
         }
 
         estado.enTransicionVhs = true;
         actualizarControlesVhs();
 
-        const esAdelantar = direccion > 0;
-        const escenaOrigenEl = listaEscenarios[estado.escenaActual];
-        const escenaDestinoEl = listaEscenarios[destino];
+        const escenaSaliente = listaEscenarios[estado.escenaActual];
+        const escenaEntrante = listaEscenarios[nuevoIndice];
 
+        const esAdelantar = direccion === "adelantar";
         vhsEtiqueta.textContent = esAdelantar ? "FF >>" : "<< REW";
         capaVhsGlitch.classList.add("activo");
-
-        prepararEscenaParaNavegacion(destino);
 
         const claseSale = esAdelantar ? "sale-adelantar" : "sale-rebobinar";
         const claseEntra = esAdelantar ? "entra-adelantar" : "entra-rebobinar";
 
-        escenaOrigenEl.classList.add(claseSale);
-        escenaDestinoEl.classList.add("activo", claseEntra);
+        escenaEntrante.classList.add("activo", claseEntra);
+        escenaSaliente.classList.add(claseSale);
 
         setTimeout(() => {
-            escenaOrigenEl.classList.remove("activo", claseSale);
-            escenaDestinoEl.classList.remove(claseEntra);
+            escenaSaliente.classList.remove("activo", claseSale);
+            escenaEntrante.classList.remove(claseEntra);
             capaVhsGlitch.classList.remove("activo");
 
-            estado.escenaActual = destino;
+            estado.escenaActual = nuevoIndice;
             estado.enTransicionVhs = false;
+            prepararEscenaParaNavegacion(nuevoIndice);
             actualizarControlesVhs();
-        }, 680);
+        }, 700);
     }
 
-    function alternarPausa(forzarEstado = null) {
-        if (estado.cargando || estado.enTransicionVhs) return;
-        const nuevoEstado = forzarEstado !== null ? forzarEstado : !estado.pausado;
-        if (nuevoEstado === estado.pausado) return;
-
-        estado.pausado = nuevoEstado;
+    function alternarPausa() {
+        if (estado.cargando) return;
+        estado.pausado = !estado.pausado;
 
         if (estado.pausado) {
             const ahora = performance.now();
@@ -2897,76 +3207,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
     btnRebobinar.addEventListener("click", (e) => {
         e.stopPropagation();
-        navegarVhs(-1);
+        cambiarEscenaConVhs(estado.escenaActual - 1, "rebobinar");
     });
 
     btnAdelantar.addEventListener("click", (e) => {
         e.stopPropagation();
-        navegarVhs(1);
+        cambiarEscenaConVhs(estado.escenaActual + 1, "adelantar");
     });
 
     btnPausa.addEventListener("click", (e) => {
         e.stopPropagation();
         alternarPausa();
-    });
-
-    // =========================================
-    // 13. AJUSTE RESPONSIVO DE LIENZOS (RESIZE)
-    // =========================================
-    window.addEventListener("resize", () => {
-        const w = visor.clientWidth;
-        const h = visor.clientHeight;
-        if (!w || !h) return;
-
-        if (estado.brillosActivos) {
-            canvasBrillos.width = w;
-            canvasBrillos.height = h;
-            configurarSuavizadoCanvas(ctxBrillos);
-        }
-        if (estado.gotasCascadaActivas) {
-            canvasGotasCascada.width = w;
-            canvasGotasCascada.height = h;
-            configurarSuavizadoCanvas(ctxGotasCascada);
-        }
-        if (estado.gotasBanoIniciadas && !estado.cristalRoto) {
-            canvasGotas.width = w;
-            canvasGotas.height = h;
-            configurarSuavizadoCanvas(ctxGotas);
-        }
-        if (estado.animacionAbejasActiva) {
-            canvasAbejas.width = w;
-            canvasAbejas.height = h;
-            configurarSuavizadoCanvas(ctxAbejas);
-        }
-        if (estado.canvasMielIniciado) {
-            canvasMielViscosa.width = w;
-            canvasMielViscosa.height = h;
-            canvasCrudoMascara.width = w;
-            canvasCrudoMascara.height = h;
-            canvasMascaraMetaball.width = w;
-            canvasMascaraMetaball.height = h;
-            canvasCapaTexturaMiel.width = w;
-            canvasCapaTexturaMiel.height = h;
-            configurarSuavizadoCanvas(ctxMielViscosa);
-            configurarSuavizadoCanvas(ctxCrudoMascara);
-            configurarSuavizadoCanvas(ctxMascaraMetaball);
-            configurarSuavizadoCanvas(ctxCapaTexturaMiel);
-        }
-        if (estado.enjambreLimpiadorActivo) {
-            canvasAbejasMiel.width = w;
-            canvasAbejasMiel.height = h;
-            configurarSuavizadoCanvas(ctxAbejasMiel);
-        }
-        if (estado.linternaActiva) {
-            canvasLuzLinterna.width = w;
-            canvasLuzLinterna.height = h;
-            canvasMascaraLuz.width = w;
-            canvasMascaraLuz.height = h;
-            canvasTextoLinterna.width = w;
-            canvasTextoLinterna.height = h;
-            configurarSuavizadoCanvas(ctxLuzLinterna);
-            configurarSuavizadoCanvas(ctxMascaraLuz);
-            configurarSuavizadoCanvas(ctxTextoLinterna);
-        }
     });
 });
