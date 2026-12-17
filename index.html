@@ -48,6 +48,9 @@
             <div class="vhs-etiqueta" id="vhs-etiqueta">FF &gt;&gt;</div>
         </div>
 
+        <!-- Destello blanco de transición Linterna -> Calor -->
+        <div class="destello-blanco-calor" id="destello-blanco-calor"></div>
+
         <!-- Cámara principal -->
         <div class="camara" id="camara">
             <!-- ESCENARIO 1: HABITACIÓN -->
@@ -184,6 +187,121 @@ blanca cera y dulce miel.</div>
                 </div>
                 <canvas class="canvas-luz-linterna" id="canvas-luz-linterna"></canvas>
             </div>
+
+            <!-- ESCENARIO 7: CALOR -->
+            <section class="escenario calor" id="escenario-calor">
+                <div class="caja-texto-calor">
+                    <p class="texto-calor" id="texto-calor">Era ardiente porque daba
+calores de rojo hogar,
+y era sol porque alumbraba
+y porque hacía llorar.</p>
+                </div>
+                <div class="capa-ojos-calor" id="capa-ojos-calor">
+                    <div class="ojo-calor-wrap ojo-calor-pos-1" data-ojo="1">
+                        <div class="ojo-calor-img" style="background-image: url('Lagrimas/ojo 1.png');"></div>
+                        <img class="fuego-ojo-calor" src="calor/fuego (gif).gif" alt="">
+                    </div>
+                    <div class="ojo-calor-wrap ojo-calor-pos-2" data-ojo="2">
+                        <div class="ojo-calor-img" style="background-image: url('Lagrimas/ojo 2.png');"></div>
+                        <img class="fuego-ojo-calor" src="calor/fuego (gif).gif" alt="">
+                    </div>
+                    <div class="ojo-calor-wrap ojo-calor-pos-3" data-ojo="5">
+                        <div class="ojo-calor-img" style="background-image: url('Lagrimas/ojo 5.png');"></div>
+                        <img class="fuego-ojo-calor" src="calor/fuego (gif).gif" alt="">
+                    </div>
+                    <div class="ojo-calor-wrap ojo-calor-pos-4" data-ojo="3">
+                        <div class="ojo-calor-img" style="background-image: url('Lagrimas/ojo 3.png');"></div>
+                        <img class="fuego-ojo-calor" src="calor/fuego (gif).gif" alt="">
+                    </div>
+                    <div class="ojo-calor-wrap ojo-calor-pos-5" data-ojo="3">
+                        <div class="ojo-calor-img" style="background-image: url('Lagrimas/ojo 3.png');"></div>
+                        <img class="fuego-ojo-calor" src="calor/fuego (gif).gif" alt="">
+                    </div>
+                    <div class="ojo-calor-wrap ojo-calor-pos-6" data-ojo="2">
+                        <div class="ojo-calor-img" style="background-image: url('Lagrimas/ojo 2.png');"></div>
+                        <img class="fuego-ojo-calor" src="calor/fuego (gif).gif" alt="">
+                    </div>
+                    <div class="ojo-calor-wrap ojo-calor-pos-7" data-ojo="4">
+                        <div class="ojo-calor-img" style="background-image: url('Lagrimas/ojo 4.png');"></div>
+                        <img class="fuego-ojo-calor" src="calor/fuego (gif).gif" alt="">
+                    </div>
+                    <div class="ojo-calor-wrap ojo-calor-pos-8" data-ojo="5">
+                        <div class="ojo-calor-img" style="background-image: url('Lagrimas/ojo 5.png');"></div>
+                        <img class="fuego-ojo-calor" src="calor/fuego (gif).gif" alt="">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Capa de fuego en los bordes usando fuego (gif).gif -->
+            <div class="capa-fuego-bordes" id="capa-fuego-bordes"></div>
+
+            <!-- ESCENARIO 8: DEUS con estrellas y manos -->
+            <section class="escenario deus" id="escenario-deus">
+                <canvas class="canvas-estrellas-deus" id="canvas-estrellas-deus"></canvas>
+
+                <!-- Destello blanco de contacto entre los dedos -->
+                <div class="destello-deus" id="destello-deus"></div>
+
+                <!-- Texto clicable que aparece al juntar las manos -->
+                <div class="caja-texto-deus" id="caja-texto-deus">
+                    <p class="texto-deus" id="texto-deus">Anoche cuando dormía soñé, ¡bendita ilusión!,
+que era Dios lo que tenía
+dentro de mi corazón.</p>
+                </div>
+
+                <!-- Mano de Adán (izquierda) -->
+                <div class="mano-deus mano-adan" id="mano-adan">
+                    <img src="deus/mano de adan.png" alt="Mano de Adán" draggable="false">
+                    <div class="hitbox-dedo" id="hitbox-adan"></div>
+                    <div class="hitbox-ancla" id="ancla-adan"></div>
+                </div>
+
+                <!-- Mano de Dios (derecha) -->
+                <div class="mano-deus mano-dios" id="mano-dios">
+                    <img src="deus/mano de dios.png" alt="Mano de Dios" draggable="false">
+                    <div class="hitbox-dedo" id="hitbox-dios"></div>
+                    <div class="hitbox-ancla" id="ancla-dios"></div>
+                </div>
+
+                <!-- Pantalla final de ruido y estática (Créditos) -->
+                <div class="pantalla-final-estatica" id="pantalla-final-estatica">
+                    <div class="final-estatica-ruido"></div>
+                    <div class="final-estatica-scanlines"></div>
+                    <div class="final-contenido">
+                        <p class="final-autores">Yisel Natalia Perez y Kevin Andres Echavarria</p>
+                        <h1 class="final-titulo">ANOCHE CUANDO DORMIA</h1>
+                        <p class="final-poeta">Antonio Machado</p>
+                        <p class="final-poema">Anoche cuando dormía
+soñé, ¡bendita ilusión!,
+que una fontana fluía
+dentro de mi corazón.
+Di, ¿por qué acequia escondida,
+agua, vienes hasta mí,
+manantial de nueva vida
+de donde nunca bebí?
+Anoche cuando dormía
+soñé, ¡bendita ilusión!,
+que una colmena tenía
+dentro de mi corazón;
+y las doradas abejas
+iban fabricando en él,
+con las amarguras viejas
+blanca cera y dulce miel.
+Anoche cuando dormía
+soñé, ¡bendita ilusión!,
+que un ardiente sol lucía
+dentro de mi corazón.
+Era ardiente porque daba
+calores de rojo hogar,
+y era sol porque alumbraba
+y porque hacía llorar.
+Anoche cuando dormía
+soñé, ¡bendita ilusión!,
+que era Dios lo que tenía
+dentro de mi corazón.</p>
+                    </div>
+                </div>
+            </section>
         </div>
     </div>
 
